@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { SectionTabs } from "@/components/SectionTabs";
 import { Loading, Notice, PageHeading, PortalTag, Section, TableScroll } from "@/components/ui";
 import { requirePortalSession } from "@/lib/auth";
+import { demoIsOn } from "@/lib/demo";
 import { formatDateTime } from "@/lib/format";
 import { CALL_STATUS_LABELS } from "@/lib/reference";
 import { getRecentCalls } from "@/lib/reviewData";
@@ -28,7 +29,7 @@ async function Operations() {
   const calls = await getRecentCalls();
   return (
     <>
-      <OutcomesBrowser />
+      <OutcomesBrowser allowOverride={demoIsOn()} />
       <Section title="Call log">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <p className="max-w-3xl text-sm">

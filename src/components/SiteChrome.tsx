@@ -4,6 +4,7 @@ import { DisplayControls } from "@/components/DisplayControls";
 import { LogoutButton } from "@/components/LogoutButton";
 import { NavLinks } from "@/components/NavLinks";
 import { getSession } from "@/lib/auth";
+import { demoIsOn } from "@/lib/demo";
 import { LAST_UPDATED } from "@/lib/reference";
 
 export function SiteHeader() {
@@ -65,7 +66,7 @@ async function SessionStatus() {
 export function DemoNotice() {
   return (
     <aside aria-label="Site notice" className="border-b-2 border-warn bg-panel px-4 py-2 text-center text-sm font-semibold">
-      Demonstration project. Sample data. Not an official government website.
+      {demoIsOn() && "Demonstration project. Sample data. "}Not an official government website.
     </aside>
   );
 }

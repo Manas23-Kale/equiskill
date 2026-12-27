@@ -19,7 +19,8 @@ type Step =
   | { name: "done"; simulated: boolean; status: string }
   | { name: "failed"; message: string };
 
-export function CallDialog({ target, onClose }: { target: CallTarget; onClose: () => void }) {
+export function CallDialog(props: { target: CallTarget; allowOverride: boolean; onClose: () => void }) {
+  const { target, allowOverride, onClose } = props;
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const [step, setStep] = useState<Step>({ name: "choose" });
@@ -111,7 +112,7 @@ export function CallDialog({ target, onClose }: { target: CallTarget; onClose: (
               );
             })}
           </fieldset>
-          <div>
+          {allowOverride && <div>
             <label htmlFor="override" className="text-sm font-semibold">Call this number instead (optional)</label>
             <div className="mt-1 flex items-center gap-2">
               <span className="text-sm">+91</span>
@@ -130,7 +131,7 @@ export function CallDialog({ target, onClose }: { target: CallTarget; onClose: (
               />
             </div>
             <p id="override-help" className="mt-1 text-sm text-muted">10-digit Indian mobile number. This always places a live call.</p>
-          </div>
+          </div>}
           <div className="flex flex-wrap gap-2">
             <button type="submit" className="btn">Continue</button>
             <button type="button" className="btn-outline" onClick={() => dialog.current?.close()}>Cancel</button>
@@ -146,7 +147,7 @@ export function CallDialog({ target, onClose }: { target: CallTarget; onClose: (
                 ? "This will place a live call through Twilio."
                 : "A valid number gets a live call through Twilio. Sample numbers are simulated."}
             </p>
-            {contact === "secondary" && <p className="mt-1">The call is marked as secondary, for the privacy-safe message.</p>}
+            {contact === "secondary" && <p className="mt-1">They will hear a short message that does not mention training, work or a name.</p>}
           </Notice>
           <div className="flex flex-wrap gap-2">
             <button type="button" className="btn" disabled={step.name === "calling"} onClick={placeCall}>

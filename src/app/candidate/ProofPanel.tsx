@@ -81,7 +81,15 @@ export function ProofPanel({ stage, proofs, storageOn }: Props) {
               {proofs.map((proof) => (
                 <tr key={proof.id}>
                   <td>{PROOF_TYPES[proof.document_type]}</td>
-                  <td className="break-all">{proof.file_name}{!proof.stored && " (name only)"}</td>
+                  <td className="break-all">
+                    {proof.stored ? (
+                      <a href={`/api/candidate/proofs/${proof.id}/file`} target="_blank" rel="noreferrer" className="link">
+                        {proof.file_name} (opens in a new tab)
+                      </a>
+                    ) : (
+                      `${proof.file_name} (name only)`
+                    )}
+                  </td>
                   <td>{formatDate(proof.created_at)}</td>
                 </tr>
               ))}

@@ -1,10 +1,14 @@
 import { errorResponse, SetupError, isMissingSchema } from "@/lib/database";
+import { demoIsOn } from "@/lib/demo";
 import { cleanChoice, cleanEmail, cleanMobile, cleanSector, cleanState, cleanText } from "@/lib/input";
 import { EMPLOYMENT_LABELS, GRADUATE_LABELS, QUALIFICATIONS } from "@/lib/reference";
+import { perAddress, takeLimits, tooManyRequests } from "@/lib/rateLimit";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 
 // Anyone can call this route, so cap how many accounts can be created overall.
 const MAX_PER_HOUR = 100;
+// A training centre may share one address.
+const MAX_PER_ADDRESS = 40;
 
 /** Creates an unverified candidate or employer account. Reviewer accounts cannot be self-registered. */
 export async function POST(request: Request) {
@@ -40,7 +44,10 @@ export async function POST(request: Request) {
     if (!companyName) return badRequest("Enter your company name.");
     details = { company_name: companyName };
   } else {
-    const visible = body.visible_to_employers === true;
+    // Nobody has proved yet that this phone is theirs, so in real use sharing and calls stay off
+    // until the person logs in with an OTP and turns them on.
+    const canChoose = demoIsOn();
+    const visible = canChoose && body.visible_to_employers === true;
     details = {
       training_provider: cleanText(body.training_provider, 2, 120),
       qualification: cleanChoice(body.qualification, QUALIFICATIONS),
@@ -48,7 +55,7 @@ export async function POST(request: Request) {
       employment_status: cleanChoice(body.employment_status, Object.keys(EMPLOYMENT_LABELS)),
       visible_to_employers: visible,
       share_contact: visible && body.share_contact === true,
-      consent_followup: body.consent_followup === true,
+      consent_followup: canChoose && body.consent_followup === true,
     };
     if (!details.training_provider) return badRequest("Enter your training provider.");
     if (!details.qualification) return badRequest("Choose your qualification.");
@@ -57,6 +64,9 @@ export async function POST(request: Request) {
   }
 
   try {
+    const wait = await takeLimits([perAddress(request, "register", MAX_PER_ADDRESS, 60 * 60)]);
+    if (wait) return tooManyRequests(wait);
+
     const recent = await supabaseAdmin
       .from("profiles")
       .select("id", { count: "exact", head: true })

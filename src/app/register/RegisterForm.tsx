@@ -12,7 +12,7 @@ type Role = "candidate" | "employer";
 const same = (values: readonly string[]) => values.map((value): [string, string] => [value, value]);
 const MOBILE = { type: "tel", inputMode: "numeric", pattern: "[6-9][0-9]{9}", maxLength: 10, title: "A 10-digit Indian mobile number" } as const;
 
-export function RegisterForm({ initialRole }: { initialRole: Role }) {
+export function RegisterForm({ initialRole, demo }: { initialRole: Role; demo: boolean }) {
   const [role, setRole] = useState<Role>(initialRole);
   const [consents, setConsents] = useState({ visible_to_employers: false, share_contact: false, consent_followup: false });
   const [busy, setBusy] = useState(false);
@@ -92,14 +92,22 @@ export function RegisterForm({ initialRole }: { initialRole: Role }) {
       </div>
       <p className="text-sm text-muted">Give a secondary number only if that person agrees to be contacted.</p>
 
-      {role === "candidate" && <ConsentChoices value={consents} onChange={setConsents} />}
+      {role === "candidate" &&
+        (demo ? (
+          <ConsentChoices value={consents} onChange={setConsents} />
+        ) : (
+          <p className="text-sm">
+            Employers cannot find you and we will not call you unless you agree. You can choose this after you log in, under Skills and
+            sharing.
+          </p>
+        ))}
 
       <div className="flex items-start gap-2 text-sm">
         <input id="consent-terms" name="consent_terms" type="checkbox" className="mt-1 size-4 shrink-0" required />
         <label htmlFor="consent-terms">
           I agree to the <Link href="/policies#terms" target="_blank" className="link">terms of use</Link> and{" "}
-          <Link href="/policies#privacy" target="_blank" className="link">privacy notes</Link> (open in a new tab), and I understand
-          this is a demonstration.
+          <Link href="/policies#privacy" target="_blank" className="link">privacy notes</Link> (open in a new tab)
+          {demo && ", and I understand this is a demonstration"}.
         </label>
       </div>
       {error && <div role="alert"><Notice tone="bad"><p>{error}</p></Notice></div>}

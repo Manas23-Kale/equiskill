@@ -1,16 +1,20 @@
-import twilio from "twilio";
 import { denyUnlessRole } from "@/lib/auth";
 import { isMissingSchema } from "@/lib/database";
+import { demoIsOn, isDemoId } from "@/lib/demo";
+import { takeLimits, tooManyRequests } from "@/lib/rateLimit";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { publicUrl, twilioClient } from "@/lib/twilio";
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const INDIAN_MOBILE = /^\+91[6-9]\d{9}$/;
 // Seeded numbers: +91 followed by 0 can never connect.
 const PLACEHOLDER_PHONE = /^\+910\d{9}$/;
+// Limits the bill, and nuisance calls while the demo reviewer login is open.
+const MAX_LIVE_CALLS_PER_HOUR = 60;
 
 interface OutcomeWithPhones {
   profile_id: string;
-  profile: { primary_phone: string | null; secondary_phone: string | null };
+  profile: { sidh_id: string; primary_phone: string | null; secondary_phone: string | null };
 }
 
 export async function POST(request: Request) {
@@ -28,6 +32,8 @@ export async function POST(request: Request) {
   }
   let overridePhone: string | null = null;
   if (body.override_phone) {
+    // An override number has given no consent, so it is a tool for demonstrations only.
+    if (!demoIsOn()) return Response.json({ error: "Only numbers on record can be called." }, { status: 403 });
     overridePhone = String(body.override_phone).replace(/[\s-]/g, "");
     if (!INDIAN_MOBILE.test(overridePhone)) {
       return Response.json({ error: "override_phone must be +91 and a 10-digit mobile number." }, { status: 400 });
@@ -36,14 +42,14 @@ export async function POST(request: Request) {
 
   const { data: outcome, error: outcomeError } = await supabaseAdmin
     .from("candidate_outcomes")
-    .select("profile_id, profile:profiles!candidate_outcomes_profile_id_fkey!inner(primary_phone, secondary_phone)")
+    .select("profile_id, profile:profiles!candidate_outcomes_profile_id_fkey!inner(sidh_id, primary_phone, secondary_phone)")
     .eq("id", outcomeId)
     .maybeSingle()
     .overrideTypes<OutcomeWithPhones, { merge: false }>();
   if (outcomeError) return serverError(outcomeError.message);
   if (!outcome) return Response.json({ error: "Candidate outcome not found." }, { status: 404 });
 
-  // Calling a number on record needs consent. Seeded records without a skills profile predate this choice.
+  // Calling a number on record needs consent. Seeded sample people may have no choice recorded.
   if (!overridePhone) {
     const consent = await supabaseAdmin
       .from("candidate_profiles")
@@ -51,7 +57,8 @@ export async function POST(request: Request) {
       .eq("profile_id", outcome.profile_id)
       .maybeSingle();
     if (consent.error && !isMissingSchema(consent.error)) return serverError(consent.error.message);
-    if (consent.data && !consent.data.consent_followup) {
+    const agreed = consent.data?.consent_followup ?? isDemoId(outcome.profile.sidh_id);
+    if (!agreed) {
       return Response.json({ error: "This candidate has not agreed to follow-up calls." }, { status: 409 });
     }
   }
@@ -63,6 +70,15 @@ export async function POST(request: Request) {
   const simulated = PLACEHOLDER_PHONE.test(targetPhone);
   if (!simulated && !INDIAN_MOBILE.test(targetPhone)) {
     return Response.json({ error: `The ${contactType} phone number on record is not callable.` }, { status: 422 });
+  }
+
+  if (!simulated) {
+    try {
+      const wait = await takeLimits([{ key: "live-calls", max: MAX_LIVE_CALLS_PER_HOUR, seconds: 60 * 60 }]);
+      if (wait) return tooManyRequests(wait);
+    } catch (error) {
+      return serverError((error as Error).message);
+    }
   }
 
   // Log before dialling, so no call can go unrecorded.
@@ -107,24 +123,45 @@ export async function POST(request: Request) {
   });
 }
 
+const say = (message: string) => `<Response><Pause length="1"/><Say language="en-IN">${message}</Say></Response>`;
+
+// Someone else may answer the secondary number, so this must not mention training, work or a name.
+const SECONDARY_MESSAGE = say(
+  "Hello. This is an automated message from EquiSkill. We are trying to reach a person who gave this number as a contact. " +
+    "Please ask them to log in to EquiSkill. You do not need to do anything else. Thank you.",
+);
+const PRIMARY_MESSAGE = say(
+  "Hello. This is an automated follow-up call from EquiSkill about your training and employment. " +
+    "Please log in to EquiSkill and check that your record is up to date. " +
+    "We will never ask for your OTP or bank details on a call. Thank you.",
+);
+
 async function placeCall(to: string, contactType: "primary" | "secondary", logId: string) {
-  const { APP_BASE_URL, TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_PHONE_NUMBER, TWILIO_VOICE_TEMPLATE_URL } = process.env;
-  if (!TWILIO_ACCOUNT_SID || !TWILIO_AUTH_TOKEN || !TWILIO_PHONE_NUMBER || !TWILIO_VOICE_TEMPLATE_URL) {
-    throw new Error("Twilio is not configured.");
-  }
-  // Lets the voice template play the privacy-safe script to secondary contacts.
-  const url = new URL(TWILIO_VOICE_TEMPLATE_URL);
-  url.searchParams.set("contact_type", contactType);
-  return twilio(TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN).calls.create({
+  const from = process.env.TWILIO_PHONE_NUMBER;
+  const client = twilioClient();
+  if (!client || !from) throw new Error("Twilio is not configured.");
+  // Without a public address Twilio cannot report progress; "Refresh call log" still asks Twilio.
+  const statusCallback = publicUrl(`/api/webhooks/twilio-status?call_log_id=${logId}`);
+  return client.calls.create({
     to,
-    from: TWILIO_PHONE_NUMBER,
-    url: url.toString(),
-    // Without a public address Twilio cannot report progress, and the log stays at queued.
-    ...(APP_BASE_URL?.startsWith("https://") && {
-      statusCallback: new URL(`/api/webhooks/twilio-status?call_log_id=${logId}`, APP_BASE_URL).toString(),
+    from,
+    ...voice(contactType),
+    ...(statusCallback && {
+      statusCallback,
+      statusCallbackMethod: "POST",
       statusCallbackEvent: ["initiated", "ringing", "answered", "completed"],
     }),
   });
+}
+
+/** Secondary contacts always hear the message above, so an outside template cannot reveal anything to them. */
+function voice(contactType: "primary" | "secondary"): { twiml: string } | { url: string } {
+  if (contactType === "secondary") return { twiml: SECONDARY_MESSAGE };
+  const template = process.env.TWILIO_VOICE_TEMPLATE_URL?.trim();
+  if (!template || !URL.canParse(template)) return { twiml: PRIMARY_MESSAGE };
+  const url = new URL(template);
+  url.searchParams.set("contact_type", contactType);
+  return { url: url.toString() };
 }
 
 /** The call has already happened or failed, so a logging problem must not hide that result. */

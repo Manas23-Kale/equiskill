@@ -104,7 +104,7 @@ async function CandidateRecord() {
               <ProofPanel
                 stage={proof.data.stage}
                 proofs={proof.data.proofs.map(({ storage_path: path, ...item }) => ({ ...item, stored: path !== null }))}
-                storageOn={!!process.env.PROOF_STORAGE_BUCKET}
+                storageOn={!!process.env.PROOF_STORAGE_BUCKET?.trim()}
               />
             ) : (
               <Notice tone="warn" title={proof.setup ?? "Proof cannot be attached yet."} />

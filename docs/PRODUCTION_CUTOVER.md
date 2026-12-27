@@ -1,0 +1,144 @@
+# Production cutover
+
+How to move EquiSkill from the public demo (`DEMO_MODE=true`) to real use (`DEMO_MODE=false`).
+Work through the parts in order. The final demo should happen before part 3.
+
+> **While `DEMO_MODE=true`, anyone can log in as `DEMO-ADMIN`.** Do not collect real people's details until part 3 is done.
+
+## 1. Start early: things that take days or weeks
+
+| Item | Needed for | Notes |
+|---|---|---|
+| DLT registration (entity, sender header, message template) | SMS to Indian numbers | Done with a telecom operator's DLT portal, then added to the SMS provider account |
+| Upgraded Twilio account | Calls and SMS to unverified numbers | Trial accounts reach only verified numbers |
+| Contact for privacy requests and deletion | Holding real personal data | Add it to the policies page. Take advice on the Digital Personal Data Protection Act |
+
+Register this template, or register your own wording and put it in `OTP_SMS_TEXT` with `{code}` where the OTP goes:
+
+```
+{#var#} is your EquiSkill login code. It expires in 5 minutes. Do not share it.
+```
+
+The text sent must match the registered template exactly, or operators may block it.
+
+## 2. Prepare the database
+
+Take a backup, then run these in the Supabase SQL Editor. Each is safe to run again and deletes nothing.
+
+1. `supabase/phase4_announcements.sql` and `supabase/phase5_platform.sql`, if not already run
+2. `supabase/phase6_hardening.sql`: rate limits
+3. `supabase/phase6_proof_bucket.sql`: the private `proof-documents` bucket. The last result must show `public = false`
+
+**Create a real reviewer.** Demo reviewers stop working at cutover, and reviewers cannot register themselves. Use the
+reviewer's own mobile number, because the OTP goes there:
+
+```sql
+insert into public.profiles (sidh_id, role, full_name, email, primary_phone)
+values ('REV-0001', 'admin', 'Full Name', 'name@example.com', '+91XXXXXXXXXX');
+```
+
+## 3. Switch over
+
+### 3a. Rotate keys
+
+The demo used these keys, and old deployments still hold them. Collect the new values first, then deploy (3b), then revoke the old ones (3c).
+
+- [ ] `OTP_HASH_SECRET`: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. This logs everyone out
+- [ ] `SUPABASE_SERVICE_ROLE_KEY`: create a new secret key in Supabase, Project Settings, API Keys
+- [ ] `NEXT_PUBLIC_SUPABASE_ANON_KEY`: change it too if you disable the legacy keys
+- [ ] Database password: Supabase, Database settings. Only `DATABASE_URL` uses it, and the website does not
+- [ ] `TWILIO_AUTH_TOKEN`: create a secondary token in Twilio. Twilio signs webhooks with the **primary** token, so promote it as you deploy
+- [ ] Any key that was ever pasted into a chat, screenshot or commit
+
+### 3b. Set Vercel variables and deploy
+
+`vercel env add` asks for the value, so secrets stay out of your shell history. If a name already exists, remove it first.
+
+```bash
+npm i -g vercel
+vercel link
+
+# Repeat the next two lines for each rotated key
+vercel env rm OTP_HASH_SECRET production
+vercel env add OTP_HASH_SECRET production
+
+vercel env rm DEMO_MODE production
+vercel env add DEMO_MODE production              # false
+vercel env add APP_BASE_URL production           # https://equiskill-red.vercel.app
+vercel env add OTP_SMS_PROVIDER production       # twilio
+vercel env add TWILIO_SMS_FROM production        # Messaging Service ID (MG...) or sender header
+vercel env add PROOF_STORAGE_BUCKET production   # proof-documents
+
+# Preview sites share the same database, so demo mode must be off there too
+vercel env rm DEMO_MODE preview
+
+vercel env ls
+vercel --prod
+```
+
+`APP_BASE_URL` must be the final address. A redirect, such as to a custom domain, breaks call updates.
+
+### 3c. Close the old doors
+
+**Old deployments keep the settings they were built with, including `DEMO_MODE=true`.** Their addresses still work after you deploy.
+
+- [ ] Revoke the old Supabase key and the old Twilio token. Old deployments then lose access to the data
+- [ ] Delete old deployments in Vercel, or turn on Deployment Protection for them
+- [ ] Do not use Instant Rollback to a deployment made before the cutover
+
+### 3d. Remove sample records (optional, permanent)
+
+`supabase/cutover_remove_demo_data.sql` deletes the `DEMO-` people and seeded companies. Otherwise sample records stay in the
+charts and in candidate search. Do not run `scripts/seed.ts` against this database again.
+
+## 4. Check the live site
+
+```bash
+SITE=https://equiskill-red.vercel.app
+
+# Demo login: expect 404
+curl -s -o /dev/null -w "%{http_code}\n" -X POST $SITE/api/auth/request-otp -H "Content-Type: application/json" -d '{"sidh_id":"DEMO-ADMIN"}'
+
+# Reviewer data without a login: expect 401
+curl -s -o /dev/null -w "%{http_code}\n" $SITE/api/admin/outcomes
+
+# Unsigned webhook: expect 403. 503 means APP_BASE_URL or TWILIO_AUTH_TOKEN is missing
+curl -s -o /dev/null -w "%{http_code}\n" -X POST $SITE/api/webhooks/twilio-status
+
+# Demo wording: expect 0
+curl -s $SITE/ | grep -c "Demonstration project"
+```
+
+Then, by hand:
+
+- [ ] The reviewer logs in with an OTP received by SMS
+- [ ] Register a test candidate on your own phone, log in, and turn on follow-up calls under Skills and sharing
+- [ ] Attach a PDF. The candidate and the reviewer can both open it
+- [ ] Place one follow-up call to your phone. The call log moves from Queued to Completed
+- [ ] Call the secondary number. The message does not mention training or work
+
+## If something goes wrong
+
+| What you see | Likely cause |
+|---|---|
+| "We cannot send an OTP to this account yet" | `OTP_SMS_PROVIDER` is not set, or the number on record is not an Indian mobile |
+| "The OTP could not be sent" | The provider refused it. Vercel logs show its error code, never the OTP |
+| Accepted, but no SMS arrives | The text or sender does not match DLT. See the message log in Twilio |
+| Calls stay at Queued | `APP_BASE_URL` is wrong, or the log shows "signature rejected". "Refresh call log" asks Twilio directly |
+| "File storage is not available" | The bucket name is wrong, or the bucket is public |
+| "[rate-limit] not active" in the logs | Run `supabase/phase6_hardening.sql` |
+
+## Limits now in place
+
+| Action | Limit |
+|---|---|
+| Asking for an OTP | One a minute, 10 in 15 minutes and 30 a day per ID; 60 in 15 minutes per network address |
+| All OTPs sent | 1,000 a day (`OTP_DAILY_LIMIT`) |
+| Entering an OTP | 5 tries per code; 120 in 15 minutes per network address |
+| Registering | 40 an hour per network address; 100 an hour in total |
+| Live follow-up calls | 60 an hour |
+
+## Adding email OTPs later
+
+Write an `OtpProvider` in `src/lib/otpDelivery.ts`, add it to `EMAIL_PROVIDERS`, and set `OTP_EMAIL_PROVIDER` to its name.
+Email is then used when SMS fails or no mobile number is on record. The login routes need no change.

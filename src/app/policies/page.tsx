@@ -1,17 +1,21 @@
 import type { Metadata } from "next";
 import { PageHeading, Section } from "@/components/ui";
+import { demoIsOn } from "@/lib/demo";
 
 export const metadata: Metadata = { title: "Policies" };
 
 export default function PoliciesPage() {
+  const demo = demoIsOn();
   return (
     <div className="max-w-3xl">
-      <PageHeading title="Policies">These notes describe the demonstration as it is built today.</PageHeading>
+      <PageHeading title="Policies">These notes describe {demo ? "the demonstration" : "the site"} as it is built today.</PageHeading>
       <div id="terms">
         <Section title="Terms of use">
           <p>
-            EquiSkill is a demonstration project. It is not run by, or connected to, any government body. The people,
-            companies, training centres and figures shown are sample data and must not be used for any decision.
+            EquiSkill is a {demo ? "demonstration" : "student"} project. It is not run by, or connected to, any government body.{" "}
+            {demo
+              ? "The people, companies, training centres and figures shown are sample data and must not be used for any decision."
+              : "Records can be self-reported. Check the verification stage before relying on them. Records with DEMO- IDs are sample data."}
           </p>
         </Section>
       </div>
@@ -21,6 +25,8 @@ export default function PoliciesPage() {
             <li>One essential cookie keeps you logged in for up to 8 hours. There are no advertising or tracking cookies.</li>
             <li>Your text size, contrast and closed announcements are remembered only in your browser.</li>
             <li>Your agreement to these terms is recorded when you register. At login it is only checked on the page.</li>
+            <li>Login codes sent by SMS and follow-up calls go through Twilio, which receives the mobile number.</li>
+            <li>To stop misuse, a scrambled form of your network address is kept for up to about two days.</li>
             <li>Follow-up calls are logged with the number called, the time and the result.</li>
             <li>An employer sees the names and outcomes of people recorded as its own hires, without contact details.</li>
             <li>
@@ -28,8 +34,8 @@ export default function PoliciesPage() {
               if the candidate turns that on too. Both can be turned off at any time, and each change is recorded.
             </li>
             <li>A resume is read in your browser. The file is not sent to us; only the details you save are.</li>
-            <li>When you attach proof, its name and type are saved. The file is saved only if the page says storage is on.</li>
-            <li>Please do not enter real personal documents or details.</li>
+            <li>When you attach proof, its name and type are saved. The file is saved only if the page says so. You and the reviewers can open it. Employers cannot.</li>
+            {demo && <li>Please do not enter real personal documents or details.</li>}
           </ul>
         </Section>
       </div>

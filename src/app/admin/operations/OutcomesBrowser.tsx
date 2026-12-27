@@ -33,7 +33,7 @@ interface OutcomesResponse {
   kpis: { total: number; employment: Record<string, number>; feedback: Record<string, number> };
 }
 
-export function OutcomesBrowser() {
+export function OutcomesBrowser({ allowOverride }: { allowOverride: boolean }) {
   const router = useRouter();
   const params = useSearchParams();
   const query = params.toString();
@@ -98,7 +98,7 @@ export function OutcomesBrowser() {
         )}
       </div>
 
-      {callTarget && <CallDialog target={callTarget} onClose={() => setCallTarget(null)} />}
+      {callTarget && <CallDialog target={callTarget} allowOverride={allowOverride} onClose={() => setCallTarget(null)} />}
     </>
   );
 }

@@ -33,6 +33,8 @@ const ROLES: { role: Role; number: string; name: string; text: string; hint: str
 // Shown on screen and checked only in the browser: it demonstrates the step and protects nothing.
 const DEMO_PIN = "1234";
 
+const secondsUntil = (time: number) => Math.max(0, Math.ceil((time - Date.now()) / 1000));
+
 type Step = "role" | "id" | "pin" | "otp";
 const STEP_NAMES: Record<Step, string> = {
   role: "Choose your role",
@@ -42,13 +44,13 @@ const STEP_NAMES: Record<Step, string> = {
 };
 
 interface OtpDetails {
-  maskedEmail: string;
   demoOtp: string | null;
-  smsSentTo: string | null;
+  sentTo: string | null;
+  resendAt: number;
   expiresAt: number;
 }
 
-export function LoginFlow({ initialRole }: { initialRole: Role | null }) {
+export function LoginFlow({ initialRole, demo }: { initialRole: Role | null; demo: boolean }) {
   const [step, setStep] = useState<Step>(initialRole ? "id" : "role");
   const [role, setRole] = useState<Role | null>(initialRole);
   const [loginId, setLoginId] = useState("");
@@ -57,6 +59,7 @@ export function LoginFlow({ initialRole }: { initialRole: Role | null }) {
   const [otp, setOtp] = useState("");
   const [details, setDetails] = useState<OtpDetails | null>(null);
   const [secondsLeft, setSecondsLeft] = useState(0);
+  const [resendIn, setResendIn] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -67,7 +70,8 @@ export function LoginFlow({ initialRole }: { initialRole: Role | null }) {
   useEffect(() => {
     if (!details) return;
     const timer = setInterval(() => {
-      setSecondsLeft(Math.max(0, Math.ceil((details.expiresAt - Date.now()) / 1000)));
+      setSecondsLeft(secondsUntil(details.expiresAt));
+      setResendIn(secondsUntil(details.resendAt));
     }, 1000);
     return () => clearInterval(timer);
   }, [details]);
@@ -95,10 +99,11 @@ export function LoginFlow({ initialRole }: { initialRole: Role | null }) {
     }
     setOtp("");
     setSecondsLeft(body.expires_in);
+    setResendIn(body.resend_after);
     setDetails({
-      maskedEmail: body.masked_email,
       demoOtp: body.demo_otp ?? null,
-      smsSentTo: body.sms_sent_to,
+      sentTo: body.sms_sent_to ?? body.email_sent_to,
+      resendAt: Date.now() + body.resend_after * 1000,
       expiresAt: Date.now() + body.expires_in * 1000,
     });
     // The PIN step is for demo logins only, and a resend stays on the OTP step.
@@ -135,7 +140,7 @@ export function LoginFlow({ initialRole }: { initialRole: Role | null }) {
   );
   const describedBy = (id: string) => (error ? `${id} login-error` : id);
 
-  const steps: Step[] = details && !details.demoOtp ? ["role", "id", "otp"] : ["role", "id", "pin", "otp"];
+  const steps: Step[] = !demo || (details && !details.demoOtp) ? ["role", "id", "otp"] : ["role", "id", "pin", "otp"];
 
   return (
     <div className="mx-auto grid max-w-4xl border-2 border-link md:grid-cols-[2fr_3fr]">
@@ -154,21 +159,25 @@ export function LoginFlow({ initialRole }: { initialRole: Role | null }) {
             </li>
           ))}
         </ol>
-        <h3 className="mt-6 text-sm font-bold">OTP channels</h3>
-        <dl className="mt-1 space-y-1 text-sm">
-          <div>
-            <dt className="inline font-semibold">Email: </dt>
-            <dd className="inline">active in demo mode, shown on screen and not sent</dd>
-          </div>
-          <div>
-            <dt className="inline font-semibold">SMS: </dt>
-            <dd className="inline">sent to registered mobile numbers when a provider is connected</dd>
-          </div>
-          <div>
-            <dt className="inline font-semibold">WhatsApp: </dt>
-            <dd className="inline">not active, pending Meta access</dd>
-          </div>
-        </dl>
+        {demo && (
+          <>
+            <h3 className="mt-6 text-sm font-bold">OTP channels</h3>
+            <dl className="mt-1 space-y-1 text-sm">
+              <div>
+                <dt className="inline font-semibold">Email: </dt>
+                <dd className="inline">active in demo mode, shown on screen and not sent</dd>
+              </div>
+              <div>
+                <dt className="inline font-semibold">SMS: </dt>
+                <dd className="inline">sent to registered mobile numbers when a provider is connected</dd>
+              </div>
+              <div>
+                <dt className="inline font-semibold">WhatsApp: </dt>
+                <dd className="inline">not active, pending Meta access</dd>
+              </div>
+            </dl>
+          </>
+        )}
       </div>
 
       <div className="min-w-0 p-5">
@@ -215,7 +224,9 @@ export function LoginFlow({ initialRole }: { initialRole: Role | null }) {
                 aria-describedby={describedBy("login-id-help")}
                 aria-invalid={error ? true : undefined}
               />
-              <p id="login-id-help" className="mt-1 text-sm text-muted">{selected?.hint} Mobile numbers have 10 digits.</p>
+              <p id="login-id-help" className="mt-1 text-sm text-muted">
+                {(demo || role === "admin") && `${selected?.hint} `}Mobile numbers have 10 digits.
+              </p>
             </div>
             <div className="flex items-start gap-2 text-sm">
               <input
@@ -228,8 +239,8 @@ export function LoginFlow({ initialRole }: { initialRole: Role | null }) {
               />
               <label htmlFor="consent">
                 I agree to the <Link href="/policies#terms" target="_blank" className="link">terms of use</Link> and{" "}
-                <Link href="/policies#privacy" target="_blank" className="link">privacy notes</Link> (open in a new tab), and I
-                understand this is a demonstration.
+                <Link href="/policies#privacy" target="_blank" className="link">privacy notes</Link> (open in a new tab)
+                {demo && ", and I understand this is a demonstration"}.
               </label>
             </div>
             {errorBox}
@@ -261,18 +272,14 @@ export function LoginFlow({ initialRole }: { initialRole: Role | null }) {
         {step === "otp" && details && (
           <form onSubmit={verifyOtp} className="space-y-4">
             <p className="text-sm break-words">
-              Logging in as <strong>{loginId.trim().toUpperCase()}</strong>. Registered email: <strong>{details.maskedEmail}</strong>
+              Logging in as <strong>{loginId.trim().toUpperCase()}</strong>.
             </p>
-            {details.demoOtp ? (
-              <DemoBox label="Demo OTP: shown on screen for this demonstration only" value={details.demoOtp} />
-            ) : (
-              !details.smsSentTo && (
-                <Notice tone="warn" title="This OTP was not delivered.">
-                  <p>SMS and email delivery are not available at present, so you cannot log in with these details yet.</p>
-                </Notice>
-              )
+            {details.demoOtp && <DemoBox label="Demo OTP: shown on screen for this demonstration only" value={details.demoOtp} />}
+            {details.sentTo && (
+              <p className="text-sm" role="status">
+                An OTP was sent to <strong>{details.sentTo}</strong>. It can take a minute to arrive.
+              </p>
             )}
-            {details.smsSentTo && <p className="text-sm">An SMS with the OTP was sent to <strong>{details.smsSentTo}</strong>.</p>}
             <div>
               <CodeInput id="otp" label="6-digit OTP" length={6} value={otp} onChange={setOtp} describedBy={describedBy("otp-expiry")} invalid={!!error} />
               <p id="otp-expiry" className="mt-1 text-sm">
@@ -284,7 +291,9 @@ export function LoginFlow({ initialRole }: { initialRole: Role | null }) {
             {errorBox}
             <Actions>
               <button type="submit" className="btn" disabled={busy || secondsLeft === 0}>{busy ? "Please wait" : "Log in"}</button>
-              <button type="button" className="btn-outline" disabled={busy} onClick={() => requestOtp()}>Resend OTP</button>
+              <button type="button" className="btn-outline" disabled={busy || resendIn > 0} onClick={() => requestOtp()}>
+                {resendIn > 0 ? `Resend OTP in ${resendIn} s` : "Resend OTP"}
+              </button>
               <button type="button" className="btn-outline" disabled={busy} onClick={() => goTo("id")}>Change details</button>
             </Actions>
           </form>

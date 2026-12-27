@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import { Noto_Sans } from "next/font/google";
 import { DISPLAY_SCRIPT } from "@/components/displayScript";
 import { DemoNotice, SiteFooter, SiteHeader } from "@/components/SiteChrome";
+import { demoIsOn } from "@/lib/demo";
 import "./globals.css";
 
 const notoSans = Noto_Sans({ variable: "--font-noto-sans", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: { default: "EquiSkill", template: "%s | EquiSkill" },
-  description: "Skill and employment outcome tracking. Demonstration project with sample data.",
+  description: `Skill and employment outcome tracking.${demoIsOn() ? " Demonstration project with sample data." : ""}`,
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

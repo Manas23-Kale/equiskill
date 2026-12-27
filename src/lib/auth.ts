@@ -3,6 +3,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
+import { demoIsOn, isDemoId } from "@/lib/demo";
 
 export type Role = "candidate" | "employer" | "admin";
 
@@ -54,7 +55,9 @@ export async function getSession(): Promise<Session | null> {
   const { exp, ...session } = JSON.parse(Buffer.from(payload, "base64url").toString()) as Session & { exp: number };
   // Expiry must be checked against the real request time, never during a prerender or prefetch.
   await connection();
-  return exp > Date.now() / 1000 ? session : null;
+  if (exp <= Date.now() / 1000) return null;
+  // Closing demo logins also ends the demo sessions that are already open.
+  return isDemoId(session.sidh_id) && !demoIsOn() ? null : session;
 }
 
 export async function clearSession(): Promise<void> {

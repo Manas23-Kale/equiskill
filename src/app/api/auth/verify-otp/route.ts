@@ -1,7 +1,12 @@
 import { createSession, PORTAL_PATHS, type Session } from "@/lib/auth";
 import { findLogin } from "@/lib/login";
 import { OTP_MAX_ATTEMPTS, verifyOtp } from "@/lib/otp";
+import { isDemoId } from "@/lib/demo";
+import { perAddress, takeLimits, tooManyRequests } from "@/lib/rateLimit";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
+
+const MAX_PER_ADDRESS = 120;
+const WINDOW_SECONDS = 15 * 60;
 
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
@@ -13,6 +18,10 @@ export async function POST(request: Request) {
   let profile;
   try {
     profile = await findLogin(body);
+    if (!profile || profile === "ambiguous" || !isDemoId(profile.sidh_id)) {
+      const wait = await takeLimits([perAddress(request, "otp-verify", MAX_PER_ADDRESS, WINDOW_SECONDS)]);
+      if (wait) return tooManyRequests(wait);
+    }
   } catch (error) {
     return serverError(error as Error);
   }
