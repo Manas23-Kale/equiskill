@@ -1,15 +1,17 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Loading, PageHeading } from "@/components/ui";
+import { Loading, PageHeading, PortalTag } from "@/components/ui";
 import { requirePortalSession } from "@/lib/auth";
 import { AdminDashboard } from "./AdminDashboard";
+import { AdminTabs } from "./AdminTabs";
 
 export const metadata: Metadata = { title: "Reviewer portal" };
 
 export default function AdminPage() {
   return (
     <>
-      <PageHeading title="Reviewer portal">Candidate outcomes and follow-up calls. Filters apply to the figures, charts and table together.</PageHeading>
+      <PageHeading title="Reviewer portal" tag={<PortalTag number="03" />}>Candidate outcomes and follow-up calls. Filters apply to the figures, charts and table together.</PageHeading>
+      <AdminTabs current="outcomes" />
       <Suspense fallback={<Loading label="Loading outcomes" />}>
         <AdminGate />
       </Suspense>

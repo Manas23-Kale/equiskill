@@ -1,14 +1,25 @@
 import { createSession, PORTAL_PATHS, type Session } from "@/lib/auth";
-import { normalizeSidhId, OTP_MAX_ATTEMPTS, verifyOtp } from "@/lib/otp";
+import { findLogin } from "@/lib/login";
+import { OTP_MAX_ATTEMPTS, verifyOtp } from "@/lib/otp";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
-  const sidhId = normalizeSidhId(body?.sidh_id);
   const code = typeof body?.otp_code === "string" ? body.otp_code.trim() : "";
-  if (!sidhId || !/^\d{6}$/.test(code)) {
+  if (typeof body?.sidh_id !== "string" || !/^\d{6}$/.test(code)) {
     return Response.json({ error: "Enter your SIDH ID and the 6-digit OTP." }, { status: 400 });
   }
+
+  let profile;
+  try {
+    profile = await findLogin(body);
+  } catch (error) {
+    return serverError(error as Error);
+  }
+  if (!profile || profile === "ambiguous") {
+    return Response.json({ error: "This OTP has expired. Request a new one." }, { status: 400 });
+  }
+  const sidhId = profile.sidh_id;
 
   // Only the newest code counts; requesting another replaces the previous one.
   const { data: otp, error: otpError } = await supabaseAdmin
@@ -49,13 +60,6 @@ export async function POST(request: Request) {
       { status: 401 },
     );
   }
-
-  const { data: profile, error: profileError } = await supabaseAdmin
-    .from("profiles")
-    .select("id, role, company_id")
-    .eq("sidh_id", sidhId)
-    .single();
-  if (profileError) return serverError(profileError);
 
   const role = profile.role as Session["role"];
   await createSession({ profile_id: profile.id, sidh_id: sidhId, role, company_id: profile.company_id });

@@ -1,4 +1,5 @@
-import { generateOtp, hashOtp, normalizeSidhId, OTP_TTL_SECONDS } from "@/lib/otp";
+import { findLogin } from "@/lib/login";
+import { generateOtp, hashOtp, OTP_TTL_SECONDS } from "@/lib/otp";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 
 // Every new code brings 5 more guesses, so cap how many codes one ID can request.
@@ -7,16 +8,24 @@ const REQUEST_WINDOW_MS = 15 * 60 * 1000;
 
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
-  const sidhId = normalizeSidhId(body?.sidh_id);
-  if (!sidhId) return Response.json({ error: "Enter a valid SIDH ID." }, { status: 400 });
+  if (typeof body?.sidh_id !== "string" || !body.sidh_id.trim()) {
+    return Response.json({ error: "Enter a valid SIDH ID." }, { status: 400 });
+  }
 
-  const { data: profile, error: profileError } = await supabaseAdmin
-    .from("profiles")
-    .select("email")
-    .eq("sidh_id", sidhId)
-    .maybeSingle();
-  if (profileError) return serverError(profileError);
-  if (!profile) return Response.json({ error: "SIDH ID not found." }, { status: 404 });
+  let profile;
+  try {
+    profile = await findLogin(body);
+  } catch (error) {
+    return serverError(error as Error);
+  }
+  if (profile === "ambiguous") {
+    return Response.json({ error: "This mobile number has more than one account. Use your SIDH ID." }, { status: 409 });
+  }
+  if (!profile) {
+    const error = body.role ? "No account with these details was found for this portal." : "SIDH ID not found.";
+    return Response.json({ error }, { status: 404 });
+  }
+  const sidhId = profile.sidh_id;
 
   // In production, only DEMO- IDs can show their code, and only while DEMO_MODE is on.
   const isOpenDemoId = sidhId.startsWith("DEMO-") && process.env.DEMO_MODE === "true";

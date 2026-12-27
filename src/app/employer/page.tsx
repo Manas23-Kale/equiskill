@@ -1,17 +1,18 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { FactTable, Loading, Notice, PageHeading, Section, TableScroll } from "@/components/ui";
+import { FactTable, Loading, Notice, PageHeading, PortalTag, Section, TableScroll } from "@/components/ui";
 import { requirePortalSession } from "@/lib/auth";
 import { formatNumber, formatSalaryRange } from "@/lib/format";
 import { getEmployerOverview } from "@/lib/portalData";
 import { JOB_STATUS_LABELS, STATES } from "@/lib/reference";
+import { CreateListing } from "./CreateListing";
 
 export const metadata: Metadata = { title: "Employer portal" };
 
 export default function EmployerPage() {
   return (
     <>
-      <PageHeading title="Employer portal">Your company details, job listings and hiring totals.</PageHeading>
+      <PageHeading title="Employer portal" tag={<PortalTag number="02" />}>Your company details, job listings and hiring totals.</PageHeading>
       <Suspense fallback={<Loading label="Loading your company overview" />}>
         <EmployerOverview />
       </Suspense>
@@ -58,6 +59,7 @@ async function EmployerOverview() {
       <p className="mt-2 text-sm text-muted">Totals only. Candidate names and contact details are not shared with employers.</p>
 
       <Section title="Job listings">
+        <CreateListing company={company} />
         {jobs.length === 0 ? (
           <Notice title="No jobs are listed for this company." />
         ) : (

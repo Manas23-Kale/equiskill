@@ -19,7 +19,8 @@ export default function PoliciesPage() {
         <Section title="Privacy">
           <ul className="list-disc space-y-1 pl-5">
             <li>One essential cookie keeps you logged in for up to 8 hours. There are no advertising or tracking cookies.</li>
-            <li>Your text size and contrast choices are stored only in your browser.</li>
+            <li>Your text size, contrast and closed announcements are remembered only in your browser.</li>
+            <li>At login, your agreement to these terms is checked on the page but not recorded.</li>
             <li>Follow-up calls are logged with the number called, the time and the result.</li>
             <li>Employers see totals only, never candidate contact details.</li>
             <li>Please do not enter real personal documents or details.</li>

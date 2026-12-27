@@ -38,3 +38,17 @@ export const GRADUATE_LABELS: Record<string, string> = {
 export const JOB_STATUS_LABELS: Record<string, string> = { open: "Open", closed: "Closed", filled: "Filled" };
 
 export const LAST_UPDATED = "27/12/2026";
+
+/** Example skills for the illustrative readiness check. */
+export const SECTOR_SKILLS: Record<string, string[]> = {
+  Agriculture: ["Drip irrigation setup", "Soil and water testing", "Food safety and hygiene", "Record keeping"],
+  Automotive: ["Engine and brake servicing", "Reading technical drawings", "Workshop safety", "Diagnostic tools"],
+  Construction: ["Reading site plans", "Measuring and levelling", "Site safety", "Hand and power tools"],
+  Electronics: ["Soldering", "Fault finding with a multimeter", "Electrical safety", "Reading circuit diagrams"],
+  Healthcare: ["Patient care basics", "Infection control", "Taking vital signs", "Medical record keeping"],
+  "IT-ITeS": ["Spreadsheets and documents", "Typing speed and accuracy", "Customer communication", "Basic data security"],
+  "Retail and Logistics": ["Stock management", "Billing and point of sale", "Customer service", "Safe lifting and packing"],
+  "Textiles and Apparel": ["Machine operation", "Quality checking", "Reading patterns", "Machine cleaning and care"],
+  "Tourism and Hospitality": ["Guest communication", "Food safety and hygiene", "Booking systems", "Housekeeping standards"],
+  default: ["Workplace communication", "Basic computer use", "Workplace safety", "Time management"],
+};

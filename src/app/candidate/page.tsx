@@ -1,20 +1,25 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { AnnouncementBanner } from "@/components/AnnouncementBanner";
 import { JobsTable } from "@/components/JobsTable";
-import { FactTable, Loading, MilestoneBadge, Notice, PageHeading, Section } from "@/components/ui";
+import { FactTable, Loading, MilestoneTags, Notice, PageHeading, PortalTag, Section } from "@/components/ui";
 import { requirePortalSession } from "@/lib/auth";
 import { formatDate, formatInr } from "@/lib/format";
-import { illustrativeStage, milestones } from "@/lib/outcomes";
+import { illustrativeStage } from "@/lib/outcomes";
 import { getCandidateRecord } from "@/lib/portalData";
 import { EMPLOYMENT_LABELS, FEEDBACK_LABELS, GRADUATE_LABELS, STATES } from "@/lib/reference";
 import { ProofDemo } from "./ProofDemo";
+import { ReadinessPanel } from "./ReadinessPanel";
 
 export const metadata: Metadata = { title: "Candidate portal" };
 
 export default function CandidatePage() {
   return (
     <>
-      <PageHeading title="Candidate portal">Your training record, employment outcome and matching jobs.</PageHeading>
+      <Suspense fallback={null}>
+        <AnnouncementBanner />
+      </Suspense>
+      <PageHeading title="Candidate portal" tag={<PortalTag number="01" />}>Your training record, employment outcome and matching jobs.</PageHeading>
       <Suspense fallback={<Loading label="Loading your record" />}>
         <CandidateRecord />
       </Suspense>
@@ -68,27 +73,16 @@ async function CandidateRecord() {
       {outcome && (
         <>
           <Section title="Follow-up at 3, 6 and 12 months">
-            <table className="data-table max-w-xl">
-              <caption>Your milestones, counted in months in work</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Milestone</th>
-                  <th scope="col">Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {milestones(outcome).map(({ months, state }) => (
-                  <tr key={months}>
-                    <th scope="row">{months} months</th>
-                    <td><MilestoneBadge state={state} /></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <p className="mb-2 text-sm">Milestones count your months in work.</p>
+            <MilestoneTags outcome={outcome} inline />
             <p className="mt-2 text-sm">
               Latest follow-up: <strong>{FEEDBACK_LABELS[outcome.feedback_status] ?? outcome.feedback_status}</strong>.
               Last contact: <strong>{formatDate(outcome.last_feedback_date)}</strong>.
             </p>
+          </Section>
+
+          <Section title="Skill readiness">
+            <ReadinessPanel sector={outcome.sector} />
           </Section>
 
           <Section title="Proof of employment">

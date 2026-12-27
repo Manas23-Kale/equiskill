@@ -74,7 +74,7 @@ export async function denyUnlessRole(role: Role): Promise<Response | null> {
 /** For portal pages: sends visitors to login, and logged-in users to their own portal. */
 export async function requirePortalSession(role: Role): Promise<Session> {
   const session = await getSession();
-  if (!session) redirect("/login");
+  if (!session) redirect(`/login?role=${role}`);
   if (session.role !== role) redirect(PORTAL_PATHS[session.role]);
   return session;
 }

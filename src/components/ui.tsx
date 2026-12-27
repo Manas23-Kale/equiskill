@@ -3,7 +3,12 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { milestones, type MilestoneState, type OutcomeFacts, type VerificationStage, VERIFICATION_STAGES } from "@/lib/outcomes";
 
-export function PageHeading({ title, children }: { title: string; children?: ReactNode }) {
+/** Plain numbered label used to tell the portals apart. */
+export function PortalTag({ number }: { number: string }) {
+  return <span className="inline-block border-2 border-link px-2 py-0.5 text-xs font-bold text-link">Portal {number}</span>;
+}
+
+export function PageHeading({ title, tag, children }: { title: string; tag?: ReactNode; children?: ReactNode }) {
   return (
     <>
       <nav aria-label="Breadcrumb" className="mb-3 text-sm">
@@ -13,6 +18,7 @@ export function PageHeading({ title, children }: { title: string; children?: Rea
           <li aria-current="page">{title}</li>
         </ol>
       </nav>
+      {tag}
       <h1 className="text-2xl font-bold">{title}</h1>
       {children && <p className="mt-1 mb-5 max-w-3xl text-muted">{children}</p>}
     </>
@@ -114,15 +120,10 @@ const MILESTONE_STYLE: Record<MilestoneState, { label: string; icon: LucideIcon;
   not_reached: { label: "Not reached", icon: Minus, tone: "border-warn text-warn" },
 };
 
-export function MilestoneBadge({ state }: { state: MilestoneState }) {
-  const { label, icon, tone } = MILESTONE_STYLE[state];
-  return <Badge icon={icon} tone={tone}>{label}</Badge>;
-}
-
-/** One tag per milestone, for dense table rows. */
-export function MilestoneTags({ outcome }: { outcome: OutcomeFacts }) {
+/** One tag per milestone: stacked for table cells, or in a row. */
+export function MilestoneTags({ outcome, inline }: { outcome: OutcomeFacts; inline?: boolean }) {
   return (
-    <ul className="flex flex-col items-start gap-1">
+    <ul className={`flex items-start ${inline ? "flex-wrap gap-2" : "flex-col gap-1"}`}>
       {milestones(outcome).map(({ months, state }) => {
         const { label, icon, tone } = MILESTONE_STYLE[state];
         return (

@@ -69,8 +69,9 @@ export function SiteFooter() {
   return (
     <footer className="on-navy mt-10 border-t border-line bg-navy text-sm text-on-navy">
       <div className="mx-auto flex max-w-7xl flex-wrap justify-between gap-x-8 gap-y-3 px-4 py-5">
-        <nav aria-label="Policies">
+        <nav aria-label="About and policies">
           <ul className="flex flex-wrap gap-x-5 gap-y-2 underline underline-offset-2">
+            <li><Link href="/about">About and team</Link></li>
             <li><Link href="/policies#terms">Terms of use</Link></li>
             <li><Link href="/policies#privacy">Privacy</Link></li>
             <li><Link href="/policies#accessibility">Accessibility</Link></li>
