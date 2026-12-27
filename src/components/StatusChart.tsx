@@ -4,8 +4,16 @@ import { Bar, BarChart, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } 
 import { formatNumber } from "@/lib/format";
 
 /** One series, so bars share one colour: the labels carry the meaning. */
-export function StatusChart(props: { title: string; labels: Record<string, string>; counts: Record<string, number> }) {
-  const { title, labels, counts } = props;
+export function StatusChart(props: {
+  title: string;
+  labels: Record<string, string>;
+  counts: Record<string, number>;
+  /** Column headings for the table view. */
+  headings?: [category: string, value: string];
+  percent?: boolean;
+}) {
+  const { title, labels, counts, headings = ["Status", "Records"], percent } = props;
+  const show = (value: number) => (percent ? `${value}%` : formatNumber(value));
   const data = Object.entries(labels).map(([status, label]) => ({ label, count: counts[status] ?? 0 }));
   const text = { fill: "var(--ink)", fontSize: 13 };
 
@@ -15,17 +23,17 @@ export function StatusChart(props: { title: string; labels: Record<string, strin
       <div aria-hidden="true" style={{ height: data.length * 38 }}>
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} layout="vertical" margin={{ top: 0, right: 48, bottom: 0, left: 0 }} accessibilityLayer={false}>
-            <XAxis type="number" hide domain={[0, "dataMax"]} />
+            <XAxis type="number" hide domain={[0, percent ? 100 : "dataMax"]} />
             <YAxis type="category" dataKey="label" width={136} tick={text} tickLine={false} axisLine={{ stroke: "var(--line)" }} />
             <Tooltip
               cursor={{ fill: "var(--panel)" }}
               contentStyle={{ background: "var(--page)", border: "1px solid var(--line)", borderRadius: 0 }}
               labelStyle={{ color: "var(--ink)" }}
               itemStyle={{ color: "var(--ink)" }}
-              formatter={(count) => [formatNumber(Number(count)), "Records"]}
+              formatter={(count) => [show(Number(count)), headings[1]]}
             />
             <Bar dataKey="count" fill="var(--chart)" barSize={20} radius={[0, 4, 4, 0]} isAnimationActive={false}>
-              <LabelList dataKey="count" position="right" formatter={(count) => formatNumber(Number(count))} style={text} />
+              <LabelList dataKey="count" position="right" formatter={(count) => show(Number(count))} style={text} />
             </Bar>
           </BarChart>
         </ResponsiveContainer>
@@ -36,15 +44,15 @@ export function StatusChart(props: { title: string; labels: Record<string, strin
           <caption className="sr-only">{title}</caption>
           <thead>
             <tr>
-              <th scope="col">Status</th>
-              <th scope="col">Records</th>
+              <th scope="col">{headings[0]}</th>
+              <th scope="col">{headings[1]}</th>
             </tr>
           </thead>
           <tbody>
             {data.map(({ label, count }) => (
               <tr key={label}>
                 <th scope="row">{label}</th>
-                <td>{formatNumber(count)}</td>
+                <td>{show(count)}</td>
               </tr>
             ))}
           </tbody>

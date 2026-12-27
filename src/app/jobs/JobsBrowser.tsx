@@ -36,7 +36,7 @@ export function JobsBrowser() {
           <Link href="/jobs" className="btn-outline">Clear</Link>
         </div>
       </form>
-      <JobsTable query={params.toString()} caption="Open jobs from verified companies" onPage={goToPage} />
+      <JobsTable query={params.toString()} caption="Open jobs and skilling programs" onPage={goToPage} />
     </>
   );
 }

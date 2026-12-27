@@ -1,7 +1,10 @@
 import type { NextRequest } from "next/server";
+import { isMissingSchema } from "@/lib/database";
 import { supabaseClient } from "@/lib/supabaseClient";
 
 const PAGE_SIZE = 50;
+
+const COLUMNS = "id, title, sector, state, district, min_salary, max_salary, company:companies!inner(id, name)";
 
 /** Public. Optional filters: state, sector, page. */
 export async function GET(request: NextRequest) {
@@ -14,17 +17,19 @@ export async function GET(request: NextRequest) {
   }
 
   // RLS enforces the open and verified rules too; stating them keeps the query clear.
-  let query = supabaseClient
-    .from("jobs")
-    .select("id, title, sector, state, district, min_salary, max_salary, company:companies!inner(id, name)")
-    .eq("status", "open")
-    .eq("company.verified", true);
-  if (state) query = query.eq("state", state);
-  if (sector) query = query.eq("sector", sector);
+  function load(columns: string) {
+    let query = supabaseClient.from("jobs").select(columns).eq("status", "open").eq("company.verified", true);
+    if (state) query = query.eq("state", state);
+    if (sector) query = query.eq("sector", sector);
+    // One extra row shows whether another page exists.
+    const from = (page - 1) * PAGE_SIZE;
+    return query.order("title").order("id").range(from, from + PAGE_SIZE);
+  }
 
-  // One extra row shows whether another page exists.
-  const from = (page - 1) * PAGE_SIZE;
-  const { data, error } = await query.order("title").order("id").range(from, from + PAGE_SIZE);
+  let result = await load(`${COLUMNS}, listing_type, required_skills`);
+  // The two newest columns are missing until the Phase 5 migration is run.
+  if (isMissingSchema(result.error)) result = await load(COLUMNS);
+  const { data, error } = result;
   if (error) {
     console.error("[jobs]", error.message);
     return Response.json({ error: "Could not load jobs. Please try again." }, { status: 500 });

@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { denyUnlessRole } from "@/lib/auth";
 import { maskEmail, maskPhone } from "@/lib/format";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { getStages } from "@/lib/verification";
 
 const EMPLOYMENT_STATUSES = ["employed", "self_employed", "apprentice", "unemployed", "not_in_labour_force"] as const;
 const FEEDBACK_STATUSES = ["pending", "completed", "no_response"] as const;
@@ -19,6 +20,7 @@ const ROW_COLUMNS = `
 `;
 
 interface OutcomeRow {
+  id: string;
   profile: { email: string; primary_phone: string | null; secondary_phone: string | null; [key: string]: unknown };
   [key: string]: unknown;
 }
@@ -86,11 +88,13 @@ export async function GET(request: NextRequest) {
       Promise.all(FEEDBACK_STATUSES.map(async (s) => [s, await count("feedback_status", s)] as const)),
     ]);
     if (result.error) throw new Error(result.error.message);
+    const stages = await getStages(result.data.map((row) => row.id));
 
     return Response.json(
       {
         rows: result.data.map((row) => ({
           ...row,
+          verification_stage: stages.get(row.id),
           // Calls are placed by outcome ID, so the browser never needs full contact details.
           profile: {
             ...row.profile,

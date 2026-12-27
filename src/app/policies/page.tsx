@@ -20,9 +20,15 @@ export default function PoliciesPage() {
           <ul className="list-disc space-y-1 pl-5">
             <li>One essential cookie keeps you logged in for up to 8 hours. There are no advertising or tracking cookies.</li>
             <li>Your text size, contrast and closed announcements are remembered only in your browser.</li>
-            <li>At login, your agreement to these terms is checked on the page but not recorded.</li>
+            <li>Your agreement to these terms is recorded when you register. At login it is only checked on the page.</li>
             <li>Follow-up calls are logged with the number called, the time and the result.</li>
-            <li>Employers see totals only, never candidate contact details.</li>
+            <li>An employer sees the names and outcomes of people recorded as its own hires, without contact details.</li>
+            <li>
+              Verified employers can find a candidate only if that candidate turns this on. Email and phone are shared only
+              if the candidate turns that on too. Both can be turned off at any time, and each change is recorded.
+            </li>
+            <li>A resume is read in your browser. The file is not sent to us; only the details you save are.</li>
+            <li>When you attach proof, its name and type are saved. The file is saved only if the page says storage is on.</li>
             <li>Please do not enter real personal documents or details.</li>
           </ul>
         </Section>

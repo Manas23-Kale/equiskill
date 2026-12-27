@@ -1,0 +1,87 @@
+import { errorResponse, SetupError, isMissingSchema } from "@/lib/database";
+import { cleanChoice, cleanEmail, cleanMobile, cleanSector, cleanState, cleanText } from "@/lib/input";
+import { EMPLOYMENT_LABELS, GRADUATE_LABELS, QUALIFICATIONS } from "@/lib/reference";
+import { supabaseAdmin } from "@/lib/supabaseAdmin";
+
+// Anyone can call this route, so cap how many accounts can be created overall.
+const MAX_PER_HOUR = 100;
+
+/** Creates an unverified candidate or employer account. Reviewer accounts cannot be self-registered. */
+export async function POST(request: Request) {
+  const body = await request.json().catch(() => null);
+
+  const role = cleanChoice(body?.role, ["candidate", "employer"]);
+  if (!role) return badRequest("Choose candidate or employer.");
+  if (body.consent_terms !== true) return badRequest("Agree to the terms of use and privacy notes to register.");
+
+  const account = {
+    role,
+    full_name: cleanText(body.full_name, 2, 100),
+    email: cleanEmail(body.email),
+    primary_phone: cleanMobile(body.primary_phone),
+    state: cleanState(body.state),
+    district: cleanText(body.district, 2, 60),
+    sector: cleanSector(body.sector),
+  };
+  if (!account.full_name) return badRequest("Enter your full name.");
+  if (!account.primary_phone) return badRequest("Enter a 10-digit Indian mobile number.");
+  if (!account.email) return badRequest("Enter a valid email address.");
+  if (!account.state) return badRequest("Choose a state from the list.");
+  if (!account.district) return badRequest("Enter your district.");
+  if (!account.sector) return badRequest("Choose a sector from the list.");
+
+  const secondaryPhone = body.secondary_phone ? cleanMobile(body.secondary_phone) : null;
+  if (body.secondary_phone && !secondaryPhone) return badRequest("The secondary phone must be a 10-digit Indian mobile number.");
+  if (secondaryPhone === account.primary_phone) return badRequest("The secondary phone must be different from your own.");
+
+  let details;
+  if (role === "employer") {
+    const companyName = cleanText(body.company_name, 2, 120);
+    if (!companyName) return badRequest("Enter your company name.");
+    details = { company_name: companyName };
+  } else {
+    const visible = body.visible_to_employers === true;
+    details = {
+      training_provider: cleanText(body.training_provider, 2, 120),
+      qualification: cleanChoice(body.qualification, QUALIFICATIONS),
+      graduate_status: cleanChoice(body.graduate_status, Object.keys(GRADUATE_LABELS)),
+      employment_status: cleanChoice(body.employment_status, Object.keys(EMPLOYMENT_LABELS)),
+      visible_to_employers: visible,
+      share_contact: visible && body.share_contact === true,
+      consent_followup: body.consent_followup === true,
+    };
+    if (!details.training_provider) return badRequest("Enter your training provider.");
+    if (!details.qualification) return badRequest("Choose your qualification.");
+    if (!details.graduate_status) return badRequest("Choose your training status.");
+    if (!details.employment_status) return badRequest("Choose your employment status.");
+  }
+
+  try {
+    const recent = await supabaseAdmin
+      .from("profiles")
+      .select("id", { count: "exact", head: true })
+      .eq("registration_source", "self_registered")
+      .gte("created_at", new Date(Date.now() - 60 * 60 * 1000).toISOString());
+    // Count-only requests return no error details, so a missing column shows up as an empty message.
+    if (recent.error) throw recent.error.message ? new Error(recent.error.message) : new SetupError();
+    if ((recent.count ?? 0) >= MAX_PER_HOUR) {
+      return Response.json({ error: "Registration is busy. Please try again in an hour." }, { status: 429 });
+    }
+
+    const { data, error } = await supabaseAdmin.rpc("register_account", {
+      p: { ...account, secondary_phone: secondaryPhone, ...details },
+    });
+    if (error?.code === "23505") {
+      return Response.json({ error: "This mobile number is already registered for this role. Log in instead." }, { status: 409 });
+    }
+    if (isMissingSchema(error)) throw new SetupError();
+    if (error) throw new Error(error.message);
+    return Response.json({ success: true, login_id: data, role, verification_status: "unverified" }, { status: 201 });
+  } catch (error) {
+    return errorResponse("register", error);
+  }
+}
+
+function badRequest(error: string) {
+  return Response.json({ error }, { status: 400 });
+}

@@ -42,9 +42,14 @@ async function SessionStatus() {
   const session = await getSession();
   if (!session) {
     return (
-      <Link href="/login" className="border border-on-navy px-3 py-1 font-semibold hover:underline">
-        Log in
-      </Link>
+      <>
+        <Link href="/register" className="border border-on-navy px-3 py-1 font-semibold hover:underline">
+          Register
+        </Link>
+        <Link href="/login" className="border border-on-navy px-3 py-1 font-semibold hover:underline">
+          Log in
+        </Link>
+      </>
     );
   }
   return (

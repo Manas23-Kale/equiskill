@@ -172,7 +172,7 @@ export function CallDialog({ target, onClose }: { target: CallTarget; onClose: (
               </Notice>
             ) : (
               <Notice tone="good" title="LIVE">
-                <p>Twilio accepted the call. Status: {step.status}. It was logged, but later status changes are not tracked yet.</p>
+                <p>Twilio accepted the call. Status: {step.status}. Refresh the call log to see later changes.</p>
               </Notice>
             )}
           </div>

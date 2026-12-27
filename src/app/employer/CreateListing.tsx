@@ -24,6 +24,7 @@ export function CreateListing({ company }: Props) {
       ...Object.fromEntries(form),
       min_salary: Number(form.get("min_salary")),
       max_salary: Number(form.get("max_salary")),
+      required_skills: String(form.get("required_skills")).split(/[\n,]/).map((skill) => skill.trim()).filter(Boolean),
     });
     setBusy(false);
     if (ok) {
@@ -90,6 +91,14 @@ export function CreateListing({ company }: Props) {
           <label className={label}>
             Maximum monthly pay or stipend (₹)
             <input name="max_salary" type="number" className={field} min={0} max={1000000} step={1} required />
+          </label>
+          <label className={`${label} sm:col-span-2`}>
+            Skills needed, or taught by a program (separate with commas)
+            <input name="required_skills" className={field} maxLength={600} />
+          </label>
+          <label className={`${label} sm:col-span-2`}>
+            Description (optional)
+            <textarea name="description" rows={3} className={field} maxLength={1000} />
           </label>
           <div className="flex flex-wrap gap-2 sm:col-span-2">
             <button type="submit" className="btn" disabled={busy}>{busy ? "Please wait" : "Create listing"}</button>

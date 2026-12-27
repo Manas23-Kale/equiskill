@@ -1,4 +1,6 @@
 import { denyUnlessRole, getSession } from "@/lib/auth";
+import { assertOk, errorResponse } from "@/lib/database";
+import { cleanSkills, cleanText } from "@/lib/input";
 import { SECTORS, STATES } from "@/lib/reference";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 
@@ -26,14 +28,20 @@ export async function POST(request: Request) {
   if (typeof state !== "string" || !Object.hasOwn(STATES, state)) return badRequest("Choose a state from the list.");
   if (district.length < 2 || district.length > 60) return badRequest("Enter a district of 2 to 60 characters.");
   if (!validPay(min) || !validPay(max)) return badRequest("Enter monthly pay in whole rupees, up to 10,00,000.");
+  const skills = cleanSkills(body.required_skills ?? []);
+  const description = cleanText(body.description ?? "", 0, 1000);
+  if (!skills) return badRequest("Enter up to 30 skills of 2 to 50 characters each.");
+  if (description === null) return badRequest("The description can have up to 1,000 characters.");
   if (max < min) return badRequest("Maximum pay must not be less than minimum pay.");
 
   const { data, error } = await supabaseAdmin
     .from("jobs")
     .insert({
       company_id: companyId,
-      // The jobs table has no type column, so the title says when a listing is a program.
-      title: type === "program" ? `Skilling Program: ${title}` : title,
+      listing_type: type,
+      title,
+      required_skills: skills,
+      description: description || null,
       sector,
       state,
       district,
@@ -41,11 +49,12 @@ export async function POST(request: Request) {
       max_salary: max,
       status: "open",
     })
-    .select("id, title, status")
+    .select("id, title, status, listing_type")
     .single();
-  if (error) {
-    console.error("[employer/jobs]", error.message);
-    return Response.json({ error: "Could not create the listing. Please try again." }, { status: 500 });
+  try {
+    assertOk(error, "create listing");
+  } catch (failure) {
+    return errorResponse("employer/jobs", failure);
   }
   return Response.json({ job: data }, { status: 201 });
 }

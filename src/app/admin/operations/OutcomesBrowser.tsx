@@ -4,14 +4,14 @@ import { Phone } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
+import { StatusChart } from "@/components/StatusChart";
 import { FilterSelect, formQuery } from "@/components/FilterSelect";
 import { ErrorNotice, Loading, MilestoneTags, Notice, Section, StageBadge, TableScroll } from "@/components/ui";
 import { formatDate, formatInr, formatNumber } from "@/lib/format";
-import { illustrativeStage, STAGE_NOTE, type OutcomeFacts } from "@/lib/outcomes";
+import { STAGE_NOTE, type OutcomeFacts, type VerificationStage } from "@/lib/outcomes";
 import { EMPLOYMENT_LABELS, FEEDBACK_LABELS, SECTORS, STATES } from "@/lib/reference";
 import { useApi } from "@/lib/useApi";
 import { CallDialog, type CallTarget } from "./CallDialog";
-import { StatusChart } from "./StatusChart";
 
 interface OutcomeRow extends OutcomeFacts {
   id: string;
@@ -19,6 +19,8 @@ interface OutcomeRow extends OutcomeFacts {
   district: string;
   sector: string;
   training_provider: string;
+  feedback_status: string;
+  verification_stage: VerificationStage;
   monthly_salary: number | null;
   last_feedback_date: string | null;
   profile: { sidh_id: string; full_name: string; primary_phone: string | null; secondary_phone: string | null };
@@ -31,7 +33,7 @@ interface OutcomesResponse {
   kpis: { total: number; employment: Record<string, number>; feedback: Record<string, number> };
 }
 
-export function AdminDashboard() {
+export function OutcomesBrowser() {
   const router = useRouter();
   const params = useSearchParams();
   const query = params.toString();
@@ -43,7 +45,7 @@ export function AdminDashboard() {
   function goToPage(page: number) {
     const next = new URLSearchParams(params);
     next.set("page", String(page));
-    router.push(`/admin?${next}`, { scroll: false });
+    router.push(`/admin/operations?${next}`, { scroll: false });
   }
 
   return (
@@ -53,7 +55,7 @@ export function AdminDashboard() {
         key={query}
         onSubmit={(event) => {
           event.preventDefault();
-          router.push(`/admin?${formQuery(event.currentTarget)}`);
+          router.push(`/admin/operations?${formQuery(event.currentTarget)}`);
         }}
         className="grid items-end gap-3 border border-line bg-panel p-3 sm:grid-cols-2 lg:grid-cols-3"
       >
@@ -67,7 +69,7 @@ export function AdminDashboard() {
         <FilterSelect name="feedback_status" label="Follow-up status" allLabel="All follow-up statuses" options={Object.entries(FEEDBACK_LABELS)} defaultValue={value("feedback_status")} />
         <div className="flex gap-2">
           <button type="submit" className="btn">Apply filters</button>
-          <Link href="/admin" className="btn-outline">Clear</Link>
+          <Link href="/admin/operations" className="btn-outline">Clear</Link>
         </div>
       </form>
 
@@ -146,7 +148,7 @@ function OutcomesTable({ rows, onCall }: { rows: OutcomeRow[]; onCall: (target: 
               <th scope="col">Employment</th>
               <th scope="col">Monthly pay</th>
               <th scope="col">Milestones</th>
-              <th scope="col">Verification (illustrative)</th>
+              <th scope="col">Verification</th>
               <th scope="col">Follow-up</th>
               <th scope="col">Action</th>
             </tr>
@@ -169,7 +171,7 @@ function OutcomesTable({ rows, onCall }: { rows: OutcomeRow[]; onCall: (target: 
                 </td>
                 <td>{formatInr(row.monthly_salary)}</td>
                 <td><MilestoneTags outcome={row} /></td>
-                <td><StageBadge stage={illustrativeStage(row)} /></td>
+                <td><StageBadge stage={row.verification_stage} /></td>
                 <td>
                   {FEEDBACK_LABELS[row.feedback_status] ?? row.feedback_status}
                   {row.last_feedback_date && <span className="block text-xs text-muted">{formatDate(row.last_feedback_date)}</span>}

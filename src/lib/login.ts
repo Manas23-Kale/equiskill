@@ -8,9 +8,10 @@ export interface LoginProfile {
   email: string;
   role: string;
   company_id: string | null;
+  primary_phone: string | null;
 }
 
-const COLUMNS = "id, sidh_id, email, role, company_id";
+const COLUMNS = "id, sidh_id, email, role, company_id, primary_phone";
 
 /**
  * Finds the profile for { sidh_id, role? }. With a role, sidh_id may also be a

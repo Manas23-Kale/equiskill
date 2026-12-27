@@ -1,0 +1,109 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { ConsentChoices } from "@/components/ConsentChoices";
+import { SelectField, TextField } from "@/components/fields";
+import { Notice } from "@/components/ui";
+import { sendJson } from "@/lib/api";
+import { EMPLOYMENT_LABELS, GRADUATE_LABELS, QUALIFICATIONS, SECTORS, STATES } from "@/lib/reference";
+
+type Role = "candidate" | "employer";
+const same = (values: readonly string[]) => values.map((value): [string, string] => [value, value]);
+const MOBILE = { type: "tel", inputMode: "numeric", pattern: "[6-9][0-9]{9}", maxLength: 10, title: "A 10-digit Indian mobile number" } as const;
+
+export function RegisterForm({ initialRole }: { initialRole: Role }) {
+  const [role, setRole] = useState<Role>(initialRole);
+  const [consents, setConsents] = useState({ visible_to_employers: false, share_contact: false, consent_followup: false });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [loginId, setLoginId] = useState<string | null>(null);
+  const done = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    if (loginId) done.current?.focus();
+  }, [loginId]);
+
+  async function register(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const values = Object.fromEntries(new FormData(event.currentTarget));
+    setBusy(true);
+    setError(null);
+    const { ok, body } = await sendJson("/api/auth/register", "POST", {
+      ...values,
+      ...consents,
+      role,
+      consent_terms: values.consent_terms === "on",
+    });
+    setBusy(false);
+    if (ok) setLoginId(body.login_id);
+    else setError(body.error);
+  }
+
+  if (loginId) {
+    return (
+      <div className="max-w-2xl space-y-4 border-2 border-link p-5">
+        <h2 ref={done} tabIndex={-1} className="text-lg font-bold outline-none">You are registered</h2>
+        <p>Your registration ID is <strong>{loginId}</strong>. Keep a note of it. You can log in with this ID or your mobile number.</p>
+        <Notice tone="warn" title="Unverified account">
+          <p>
+            {role === "employer"
+              ? "Your listings stay hidden and you cannot search for candidates until a reviewer verifies your company."
+              : "Your record is marked as unverified until a reviewer checks it."}
+          </p>
+        </Notice>
+        <Link href={`/login?role=${role}`} className="btn">Log in with OTP</Link>
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={register} className="max-w-4xl space-y-5 border border-line p-4">
+      <fieldset>
+        <legend className="text-sm font-semibold">I am registering as</legend>
+        <div className="flex flex-wrap gap-x-6">
+          {(["candidate", "employer"] as const).map((value) => (
+            <label key={value} className="flex min-h-9 items-center gap-2 text-sm">
+              <input type="radio" name="role" value={value} checked={role === value} onChange={() => setRole(value)} />
+              {value === "candidate" ? "Learner / Candidate" : "Employer"}
+            </label>
+          ))}
+        </div>
+        <p className="text-sm text-muted">Reviewer accounts are created by the project team.</p>
+      </fieldset>
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <TextField label={role === "employer" ? "Contact person" : "Full name"} name="full_name" autoComplete="name" minLength={2} maxLength={100} required />
+        <TextField label="Email" name="email" type="email" autoComplete="email" maxLength={120} required />
+        <TextField label="Mobile number (+91)" name="primary_phone" autoComplete="tel-national" {...MOBILE} required />
+        <TextField label="Secondary contact number (+91, optional)" name="secondary_phone" autoComplete="off" {...MOBILE} />
+        {role === "employer" && <TextField label="Company name" name="company_name" autoComplete="organization" minLength={2} maxLength={120} required />}
+        <SelectField label="State or UT" name="state" options={Object.entries(STATES)} required />
+        <TextField label="District" name="district" minLength={2} maxLength={60} required />
+        <SelectField label="Sector" name="sector" options={same(SECTORS)} required />
+        {role === "candidate" && (
+          <>
+            <TextField label="Training provider" name="training_provider" minLength={2} maxLength={120} required />
+            <SelectField label="Highest qualification" name="qualification" options={same(QUALIFICATIONS)} required />
+            <SelectField label="Training status" name="graduate_status" options={Object.entries(GRADUATE_LABELS)} required />
+            <SelectField label="Employment status" name="employment_status" options={Object.entries(EMPLOYMENT_LABELS)} required />
+          </>
+        )}
+      </div>
+      <p className="text-sm text-muted">Give a secondary number only if that person agrees to be contacted.</p>
+
+      {role === "candidate" && <ConsentChoices value={consents} onChange={setConsents} />}
+
+      <div className="flex items-start gap-2 text-sm">
+        <input id="consent-terms" name="consent_terms" type="checkbox" className="mt-1 size-4 shrink-0" required />
+        <label htmlFor="consent-terms">
+          I agree to the <Link href="/policies#terms" target="_blank" className="link">terms of use</Link> and{" "}
+          <Link href="/policies#privacy" target="_blank" className="link">privacy notes</Link> (open in a new tab), and I understand
+          this is a demonstration.
+        </label>
+      </div>
+      {error && <div role="alert"><Notice tone="bad"><p>{error}</p></Notice></div>}
+      <button type="submit" className="btn" disabled={busy}>{busy ? "Please wait" : "Register"}</button>
+    </form>
+  );
+}

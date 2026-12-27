@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AnnouncementBanner } from "@/components/AnnouncementBanner";
 import { JobsTable } from "@/components/JobsTable";
+import { SectionTabs } from "@/components/SectionTabs";
 import { FactTable, Loading, MilestoneTags, Notice, PageHeading, PortalTag, Section } from "@/components/ui";
 import { requirePortalSession } from "@/lib/auth";
+import { loadOrSetup } from "@/lib/database";
 import { formatDate, formatInr } from "@/lib/format";
-import { illustrativeStage } from "@/lib/outcomes";
-import { getCandidateRecord } from "@/lib/portalData";
+import { getCandidateProfile, getCandidateRecord, getProofs, isUnverifiedAccount } from "@/lib/portalData";
 import { EMPLOYMENT_LABELS, FEEDBACK_LABELS, GRADUATE_LABELS, STATES } from "@/lib/reference";
-import { ProofDemo } from "./ProofDemo";
+import { ProofPanel } from "./ProofPanel";
 import { ReadinessPanel } from "./ReadinessPanel";
 
 export const metadata: Metadata = { title: "Candidate portal" };
@@ -20,6 +21,7 @@ export default function CandidatePage() {
         <AnnouncementBanner />
       </Suspense>
       <PageHeading title="Candidate portal" tag={<PortalTag number="01" />}>Your training record, employment outcome and matching jobs.</PageHeading>
+      <SectionTabs portal="candidate" current="/candidate" />
       <Suspense fallback={<Loading label="Loading your record" />}>
         <CandidateRecord />
       </Suspense>
@@ -33,16 +35,28 @@ async function CandidateRecord() {
   if (!record) return <Notice tone="warn" title="Your profile was not found. Please log out and log in again." />;
 
   const { profile, outcome } = record;
+  const [unverified, saved, proof] = await Promise.all([
+    isUnverifiedAccount(session.profile_id),
+    loadOrSetup(() => getCandidateProfile(session.profile_id)),
+    loadOrSetup(async () => (outcome ? getProofs(outcome.id) : null)),
+  ]);
   const stateName = (code: string | null) => (code ? (STATES[code] ?? code) : "Not recorded");
 
   return (
     <>
+      {unverified && (
+        <div className="mb-5">
+          <Notice tone="warn" title="Unverified account">
+            <p>You entered these details yourself. They stay marked as unverified until a reviewer checks them.</p>
+          </Notice>
+        </div>
+      )}
       <div className="grid items-start gap-6 lg:grid-cols-2">
         <FactTable
           caption="Your profile"
           facts={[
             ["Name", profile.full_name],
-            ["SIDH ID", profile.sidh_id],
+            ["SIDH or registration ID", profile.sidh_id],
             ["Email", profile.email],
             ["Primary phone", profile.primary_phone ?? "Not recorded"],
             ["Secondary phone", profile.secondary_phone ?? "Not recorded"],
@@ -82,11 +96,19 @@ async function CandidateRecord() {
           </Section>
 
           <Section title="Skill readiness">
-            <ReadinessPanel sector={outcome.sector} />
+            <ReadinessPanel sector={outcome.sector} savedSkills={saved.data?.skills ?? []} />
           </Section>
 
           <Section title="Proof of employment">
-            <ProofDemo recordedStage={illustrativeStage(outcome)} />
+            {proof.data ? (
+              <ProofPanel
+                stage={proof.data.stage}
+                proofs={proof.data.proofs.map(({ storage_path: path, ...item }) => ({ ...item, stored: path !== null }))}
+                storageOn={!!process.env.PROOF_STORAGE_BUCKET}
+              />
+            ) : (
+              <Notice tone="warn" title={proof.setup ?? "Proof cannot be attached yet."} />
+            )}
           </Section>
 
           <Section title="Matching open jobs">

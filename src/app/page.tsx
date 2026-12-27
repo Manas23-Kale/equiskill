@@ -14,13 +14,13 @@ const PORTALS = [
     href: "/employer",
     number: "02",
     title: "Employer portal",
-    text: "View your company details, job listings and total hires from skill training.",
+    text: "Post jobs and skilling programs, view your hires, and find candidates who agreed to be found.",
   },
   {
     href: "/admin",
     number: "03",
     title: "Reviewer portal",
-    text: "Review outcomes by state and sector, and follow up with candidates by phone.",
+    text: "Monitor outcomes by state and sector, check records, and follow up with candidates by phone.",
   },
 ];
 
@@ -58,6 +58,11 @@ export default function HomePage() {
       <Section title="Open jobs">
         <p className="mb-3">Search open jobs from verified companies by state and sector. No login is needed.</p>
         <Link href="/jobs" className="btn-outline">View open jobs</Link>
+      </Section>
+
+      <Section title="No SIDH ID?">
+        <p className="mb-3">Candidates and employers can register with a mobile number. New accounts stay marked as unverified until a reviewer checks them.</p>
+        <Link href="/register" className="btn-outline">Register</Link>
       </Section>
 
       <Section title="Follow-up at 3, 6 and 12 months">

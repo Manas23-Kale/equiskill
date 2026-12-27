@@ -1,5 +1,6 @@
 import twilio from "twilio";
 import { denyUnlessRole } from "@/lib/auth";
+import { isMissingSchema } from "@/lib/database";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -8,6 +9,7 @@ const INDIAN_MOBILE = /^\+91[6-9]\d{9}$/;
 const PLACEHOLDER_PHONE = /^\+910\d{9}$/;
 
 interface OutcomeWithPhones {
+  profile_id: string;
   profile: { primary_phone: string | null; secondary_phone: string | null };
 }
 
@@ -34,12 +36,25 @@ export async function POST(request: Request) {
 
   const { data: outcome, error: outcomeError } = await supabaseAdmin
     .from("candidate_outcomes")
-    .select("profile:profiles!candidate_outcomes_profile_id_fkey!inner(primary_phone, secondary_phone)")
+    .select("profile_id, profile:profiles!candidate_outcomes_profile_id_fkey!inner(primary_phone, secondary_phone)")
     .eq("id", outcomeId)
     .maybeSingle()
     .overrideTypes<OutcomeWithPhones, { merge: false }>();
   if (outcomeError) return serverError(outcomeError.message);
   if (!outcome) return Response.json({ error: "Candidate outcome not found." }, { status: 404 });
+
+  // Calling a number on record needs consent. Seeded records without a skills profile predate this choice.
+  if (!overridePhone) {
+    const consent = await supabaseAdmin
+      .from("candidate_profiles")
+      .select("consent_followup")
+      .eq("profile_id", outcome.profile_id)
+      .maybeSingle();
+    if (consent.error && !isMissingSchema(consent.error)) return serverError(consent.error.message);
+    if (consent.data && !consent.data.consent_followup) {
+      return Response.json({ error: "This candidate has not agreed to follow-up calls." }, { status: 409 });
+    }
+  }
 
   const targetPhone = overridePhone ?? outcome.profile[`${contactType}_phone`];
   if (!targetPhone) {
@@ -73,7 +88,7 @@ export async function POST(request: Request) {
 
   let call: { sid: string; status: string };
   try {
-    call = await placeCall(targetPhone, contactType);
+    call = await placeCall(targetPhone, contactType, log.id);
   } catch (error) {
     const reason = error instanceof Error ? error.message : "Unknown error";
     console.error("[call-followup] Twilio:", reason);
@@ -81,7 +96,8 @@ export async function POST(request: Request) {
     return Response.json({ error: `The call could not be placed: ${reason}`, call_log_id: log.id }, { status: 502 });
   }
 
-  await updateLog(log.id, { twilio_call_sid: call.sid, status: call.status });
+  // Only the ID: the status webhook may already have moved the status past the one returned here.
+  await updateLog(log.id, { twilio_call_sid: call.sid });
   return Response.json({
     success: true,
     simulated: false,
@@ -91,8 +107,8 @@ export async function POST(request: Request) {
   });
 }
 
-async function placeCall(to: string, contactType: "primary" | "secondary") {
-  const { TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_PHONE_NUMBER, TWILIO_VOICE_TEMPLATE_URL } = process.env;
+async function placeCall(to: string, contactType: "primary" | "secondary", logId: string) {
+  const { APP_BASE_URL, TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_PHONE_NUMBER, TWILIO_VOICE_TEMPLATE_URL } = process.env;
   if (!TWILIO_ACCOUNT_SID || !TWILIO_AUTH_TOKEN || !TWILIO_PHONE_NUMBER || !TWILIO_VOICE_TEMPLATE_URL) {
     throw new Error("Twilio is not configured.");
   }
@@ -103,6 +119,11 @@ async function placeCall(to: string, contactType: "primary" | "secondary") {
     to,
     from: TWILIO_PHONE_NUMBER,
     url: url.toString(),
+    // Without a public address Twilio cannot report progress, and the log stays at queued.
+    ...(APP_BASE_URL?.startsWith("https://") && {
+      statusCallback: new URL(`/api/webhooks/twilio-status?call_log_id=${logId}`, APP_BASE_URL).toString(),
+      statusCallbackEvent: ["initiated", "ringing", "answered", "completed"],
+    }),
   });
 }
 

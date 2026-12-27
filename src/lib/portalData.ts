@@ -1,7 +1,9 @@
 import "server-only";
+import { assertOk, isMissingSchema } from "@/lib/database";
 import { maskEmail, maskPhone } from "@/lib/format";
 import type { OutcomeFacts } from "@/lib/outcomes";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { getStages } from "@/lib/verification";
 
 // Shared by the portal pages and their API routes. Pass IDs from the signed session only.
 
@@ -12,6 +14,7 @@ export interface CandidateOutcome extends OutcomeFacts {
   sector: string;
   training_provider: string;
   graduate_status: string;
+  feedback_status: string;
   monthly_salary: number | null;
   last_feedback_date: string | null;
   company: { name: string; verified: boolean } | null;
@@ -53,9 +56,80 @@ export async function getCandidateRecord(profileId: string) {
   };
 }
 
+export interface CandidateProfile {
+  qualification: string | null;
+  experience_years: number | null;
+  summary: string | null;
+  skills: string[];
+  visible_to_employers: boolean;
+  share_contact: boolean;
+  consent_followup: boolean;
+}
+
+/** Null when nothing has been saved yet. Throws SetupError before the Phase 5 migration is run. */
+export async function getCandidateProfile(profileId: string): Promise<CandidateProfile | null> {
+  const { data, error } = await supabaseAdmin
+    .from("candidate_profiles")
+    .select("qualification, experience_years, summary, skills, visible_to_employers, share_contact, consent_followup")
+    .eq("profile_id", profileId)
+    .maybeSingle();
+  assertOk(error, "candidate profile");
+  return data;
+}
+
+/** Self-registered accounts stay flagged until a reviewer verifies them. */
+export async function isUnverifiedAccount(profileId: string): Promise<boolean> {
+  const { data, error } = await supabaseAdmin
+    .from("profiles")
+    .select("registration_source, verification_status")
+    .eq("id", profileId)
+    .maybeSingle();
+  if (error && !isMissingSchema(error)) throw new Error(`account: ${error.message}`);
+  return data?.registration_source === "self_registered" && data.verification_status !== "verified";
+}
+
+export async function getProofs(outcomeId: string) {
+  const [proofs, stages] = await Promise.all([
+    supabaseAdmin
+      .from("proof_documents")
+      .select("id, document_type, file_name, storage_path, created_at")
+      .eq("candidate_outcome_id", outcomeId)
+      .order("created_at", { ascending: false }),
+    getStages([outcomeId]),
+  ]);
+  assertOk(proofs.error, "proofs");
+  return { proofs: proofs.data ?? [], stage: stages.get(outcomeId) ?? "Self-Reported" };
+}
+
+const LISTING_COLUMNS = "id, title, sector, state, district, min_salary, max_salary, status";
+
+export interface Listing {
+  id: string;
+  title: string;
+  sector: string;
+  state: string;
+  district: string;
+  min_salary: number | null;
+  max_salary: number | null;
+  status: string;
+  listing_type: string;
+  required_skills: string[];
+}
+
+async function getListings(companyId: string): Promise<Listing[]> {
+  const load = (columns: string) =>
+    supabaseAdmin.from("jobs").select(columns).eq("company_id", companyId).order("title").order("id")
+      .overrideTypes<Listing[], { merge: false }>();
+  let result = await load(`${LISTING_COLUMNS}, listing_type, required_skills`);
+  // The two newest columns are missing until the Phase 5 migration is run.
+  if (isMissingSchema(result.error)) result = await load(LISTING_COLUMNS);
+  if (result.error) throw new Error(`jobs: ${result.error.message}`);
+  return result.data.map((job) => ({ ...job, listing_type: job.listing_type ?? "job", required_skills: job.required_skills ?? [] }));
+}
+
 /** Hires are totals only: no candidate details leave this function. */
 export async function getEmployerOverview(companyId: string | null) {
-  const empty = { company: null, jobs: [], hires: null };
+  const empty = { company: null, jobs: [] as Listing[], hires: null };
   if (!companyId) return empty;
 
   async function countHires(filter?: { status: string } | { minMonths: number }) {
@@ -72,12 +146,7 @@ export async function getEmployerOverview(companyId: string | null) {
 
   const [company, jobs, total, employed, apprentice, months3, months6, months12] = await Promise.all([
     supabaseAdmin.from("companies").select("name, sector, state, district, verified").eq("id", companyId).maybeSingle(),
-    supabaseAdmin
-      .from("jobs")
-      .select("id, title, sector, state, district, min_salary, max_salary, status")
-      .eq("company_id", companyId)
-      .order("title")
-      .order("id"),
+    getListings(companyId),
     countHires(),
     countHires({ status: "employed" }),
     countHires({ status: "apprentice" }),
@@ -86,12 +155,70 @@ export async function getEmployerOverview(companyId: string | null) {
     countHires({ minMonths: 12 }),
   ]);
   if (company.error) throw new Error(`company: ${company.error.message}`);
-  if (jobs.error) throw new Error(`jobs: ${jobs.error.message}`);
   if (!company.data) return empty;
 
   return {
     company: company.data,
-    jobs: jobs.data,
+    jobs,
     hires: { total, employed, apprentice, retained: { months_3: months3, months_6: months6, months_12: months12 } },
   };
+}
+
+const MAX_HIRES_SHOWN = 100;
+
+interface HireRow {
+  id: string;
+  sector: string;
+  employment_status: string;
+  retention_months: number;
+  profile: { full_name: string };
+}
+
+/** People recorded as hired by this company. Contact details and pay are left out. */
+export async function getHires(companyId: string) {
+  const { data, error } = await supabaseAdmin
+    .from("candidate_outcomes")
+    .select("id, sector, employment_status, retention_months, profile:profiles!candidate_outcomes_profile_id_fkey!inner(full_name)")
+    .eq("company_id", companyId)
+    .order("retention_months", { ascending: false })
+    .order("id")
+    .limit(MAX_HIRES_SHOWN)
+    .overrideTypes<HireRow[], { merge: false }>();
+  if (error) throw new Error(`hires: ${error.message}`);
+  const stages = await getStages(data.map((row) => row.id));
+  return data.map((row) => ({ ...row, stage: stages.get(row.id) ?? ("Self-Reported" as const) }));
+}
+
+export const SEARCH_PAGE_SIZE = 20;
+
+export interface CandidateMatch {
+  profile_id: string;
+  full_name: string;
+  state: string;
+  district: string;
+  sector: string;
+  employment_status: string;
+  qualification: string | null;
+  experience_years: number | null;
+  summary: string | null;
+  skills: string[];
+  matched_skills: number;
+  required_skills: number;
+  unverified: boolean;
+  email: string | null;
+  primary_phone: string | null;
+  total: number;
+}
+
+/** The database returns only candidates who agreed to be visible, and hides contacts that are not shared. */
+export async function searchCandidates(filters: { skills: string[]; state: string | null; sector: string | null; page: number }) {
+  const { data, error } = await supabaseAdmin.rpc("search_candidates", {
+    p_skills: filters.skills,
+    p_state: filters.state,
+    p_sector: filters.sector,
+    p_limit: SEARCH_PAGE_SIZE,
+    p_offset: (filters.page - 1) * SEARCH_PAGE_SIZE,
+  });
+  assertOk(error, "candidate search");
+  return data as CandidateMatch[];
 }

@@ -1,8 +1,10 @@
+import { connection } from "next/server";
 import { DismissibleNotice } from "@/components/DismissibleNotice";
 import { supabaseClient } from "@/lib/supabaseClient";
 
 /** Shows the newest active announcement. Render inside <Suspense>; it reads fresh data on every request. */
 export async function AnnouncementBanner() {
+  await connection();
   const { data, error } = await supabaseClient
     .from("announcements")
     .select("id, message")

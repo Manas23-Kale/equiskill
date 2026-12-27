@@ -61,6 +61,10 @@ export async function POST(request: Request) {
     );
   }
 
+  // A code that arrived by SMS proves the person has this phone. Before the Phase 5 migration this finds nothing.
+  const { data: sms } = await supabaseAdmin.from("otp_verifications").select("id").eq("id", otp.id).eq("sms_sent", true).maybeSingle();
+  if (sms) await supabaseAdmin.from("profiles").update({ phone_verified_at: new Date().toISOString() }).eq("id", profile.id);
+
   const role = profile.role as Session["role"];
   await createSession({ profile_id: profile.id, sidh_id: sidhId, role, company_id: profile.company_id });
   return Response.json({ role, redirectTo: PORTAL_PATHS[role] });

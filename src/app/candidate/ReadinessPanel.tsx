@@ -4,9 +4,12 @@ import { useState } from "react";
 import { SECTOR_SKILLS } from "@/lib/reference";
 
 /** A self-check, not an assessment: the skills are examples and the answers are not saved. */
-export function ReadinessPanel({ sector }: { sector: string }) {
+export function ReadinessPanel({ sector, savedSkills }: { sector: string; savedSkills: string[] }) {
   const skills = SECTOR_SKILLS[sector] ?? SECTOR_SKILLS.default;
-  const [ready, setReady] = useState<string[]>([]);
+  const [ready, setReady] = useState<string[]>(() => {
+    const saved = savedSkills.map((skill) => skill.toLowerCase());
+    return skills.filter((skill) => saved.includes(skill.toLowerCase()));
+  });
   const gaps = skills.filter((skill) => !ready.includes(skill));
 
   return (
@@ -30,7 +33,7 @@ export function ReadinessPanel({ sector }: { sector: string }) {
           <p className="mt-1">{gaps.length === 0 ? "No skill gaps in this list." : `Skills to work on: ${gaps.join(", ")}.`}</p>
         </div>
         <p className="mt-3 text-muted">
-          Illustrative self-check. The skills are examples for this sector, not an official standard, and your answers are not saved.
+          Illustrative self-check. The skills are examples for this sector, not an official standard, and changes here are not saved. Skills from your saved profile start ticked.
         </p>
       </div>
     </div>

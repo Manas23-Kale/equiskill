@@ -1,5 +1,7 @@
+import { maskPhone } from "@/lib/format";
 import { findLogin } from "@/lib/login";
 import { generateOtp, hashOtp, OTP_TTL_SECONDS } from "@/lib/otp";
+import { sendOtpSms } from "@/lib/otpDelivery";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 
 // Every new code brings 5 more guesses, so cap how many codes one ID can request.
@@ -43,15 +45,26 @@ export async function POST(request: Request) {
 
   const code = generateOtp();
   // TODO: no email provider is connected yet, so email_sent is recorded without a send.
-  const { error: insertError } = await supabaseAdmin.from("otp_verifications").insert({
-    sidh_id: sidhId,
-    email: profile.email,
-    otp_code_hash: hashOtp(sidhId, code),
-    expires_at: new Date(Date.now() + OTP_TTL_SECONDS * 1000).toISOString(),
-    email_sent: true,
-    whatsapp_sent: false,
-  });
+  const { data: saved, error: insertError } = await supabaseAdmin
+    .from("otp_verifications")
+    .insert({
+      sidh_id: sidhId,
+      email: profile.email,
+      otp_code_hash: hashOtp(sidhId, code),
+      expires_at: new Date(Date.now() + OTP_TTL_SECONDS * 1000).toISOString(),
+      email_sent: true,
+      whatsapp_sent: false,
+    })
+    .select("id")
+    .single();
   if (insertError) return serverError(insertError);
+
+  // Open demo logins show the code on screen, so they never cost an SMS.
+  const smsSent = !isOpenDemoId && (await sendOtpSms(profile.primary_phone, code));
+  if (smsSent) {
+    const { error } = await supabaseAdmin.from("otp_verifications").update({ sms_sent: true }).eq("id", saved.id);
+    if (error) console.error("[request-otp] could not record the SMS:", error.message);
+  }
 
   // Real users' codes must never reach production responses or logs.
   const revealOtp = process.env.NODE_ENV !== "production" || isOpenDemoId;
@@ -61,6 +74,7 @@ export async function POST(request: Request) {
     success: true,
     expires_in: OTP_TTL_SECONDS,
     masked_email: profile.email.replace(/^(.).*@/, "$1***@"),
+    sms_sent_to: smsSent ? maskPhone(profile.primary_phone) : null,
     ...(revealOtp && { demo_otp: code }),
   });
 }

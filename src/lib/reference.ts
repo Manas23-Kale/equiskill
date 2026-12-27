@@ -52,3 +52,24 @@ export const SECTOR_SKILLS: Record<string, string[]> = {
   "Tourism and Hospitality": ["Guest communication", "Food safety and hygiene", "Booking systems", "Housekeeping standards"],
   default: ["Workplace communication", "Basic computer use", "Workplace safety", "Time management"],
 };
+
+/** Lowest to highest. */
+export const QUALIFICATIONS = ["Class 10", "Class 12", "ITI", "Diploma", "Graduate", "Postgraduate"] as const;
+
+export const PROOF_TYPES: Record<string, string> = {
+  offer_letter: "Offer letter",
+  salary_slip: "Salary slip",
+  employer_certificate: "Employer certificate",
+};
+
+export const CALL_STATUS_LABELS: Record<string, string> = {
+  queued: "Queued",
+  initiated: "Dialling",
+  ringing: "Ringing",
+  "in-progress": "In progress",
+  completed: "Completed",
+  busy: "Busy",
+  "no-answer": "No answer",
+  failed: "Failed",
+  canceled: "Cancelled",
+};

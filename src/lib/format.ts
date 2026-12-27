@@ -12,6 +12,9 @@ export const formatNumber = (value: number) => numberFormat.format(value);
 /** DD/MM/YYYY in Indian time. */
 export const formatDate = (iso: string | null) => (iso === null ? "None" : dateFormat.format(new Date(iso)));
 
+const timeFormat = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" });
+export const formatDateTime = (iso: string) => `${formatDate(iso)}, ${timeFormat.format(new Date(iso))}`;
+
 export function formatSalaryRange(min: number | null, max: number | null) {
   if (min === null && max === null) return "Not stated";
   if (min === null || max === null) return formatInr(min ?? max);

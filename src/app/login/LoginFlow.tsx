@@ -18,14 +18,14 @@ const ROLES: { role: Role; number: string; name: string; text: string; hint: str
     role: "employer",
     number: "02",
     name: "Employer",
-    text: "Manage job listings and see hiring totals.",
+    text: "Post jobs and programs, and see your hires.",
     hint: "For example, the sample ID DEMO-EMPLOYER.",
   },
   {
     role: "admin",
     number: "03",
     name: "Reviewer / Admin",
-    text: "Review outcomes and follow up with candidates.",
+    text: "Monitor outcomes, check records and follow up.",
     hint: "Use the reviewer ID given to you.",
   },
 ];
@@ -44,6 +44,7 @@ const STEP_NAMES: Record<Step, string> = {
 interface OtpDetails {
   maskedEmail: string;
   demoOtp: string | null;
+  smsSentTo: string | null;
   expiresAt: number;
 }
 
@@ -97,6 +98,7 @@ export function LoginFlow({ initialRole }: { initialRole: Role | null }) {
     setDetails({
       maskedEmail: body.masked_email,
       demoOtp: body.demo_otp ?? null,
+      smsSentTo: body.sms_sent_to,
       expiresAt: Date.now() + body.expires_in * 1000,
     });
     // The PIN step is for demo logins only, and a resend stays on the OTP step.
@@ -159,6 +161,10 @@ export function LoginFlow({ initialRole }: { initialRole: Role | null }) {
             <dd className="inline">active in demo mode, shown on screen and not sent</dd>
           </div>
           <div>
+            <dt className="inline font-semibold">SMS: </dt>
+            <dd className="inline">sent to registered mobile numbers when a provider is connected</dd>
+          </div>
+          <div>
             <dt className="inline font-semibold">WhatsApp: </dt>
             <dd className="inline">not active, pending Meta access</dd>
           </div>
@@ -196,7 +202,7 @@ export function LoginFlow({ initialRole }: { initialRole: Role | null }) {
         {step === "id" && (
           <form onSubmit={requestOtp} className="space-y-4">
             <div>
-              <label htmlFor="login-id" className="text-sm font-semibold">SIDH ID or mobile number</label>
+              <label htmlFor="login-id" className="text-sm font-semibold">SIDH ID, registration ID or mobile number</label>
               <input
                 id="login-id"
                 className="field mt-1"
@@ -231,6 +237,11 @@ export function LoginFlow({ initialRole }: { initialRole: Role | null }) {
               <button type="submit" className="btn" disabled={busy}>{busy ? "Please wait" : "Continue"}</button>
               <button type="button" className="btn-outline" disabled={busy} onClick={() => goTo("role")}>Change role</button>
             </Actions>
+            {role !== "admin" && (
+              <p className="text-sm">
+                No SIDH ID? <Link href={`/register?role=${role}`} className="link">Register with your mobile number</Link>
+              </p>
+            )}
           </form>
         )}
 
@@ -255,10 +266,13 @@ export function LoginFlow({ initialRole }: { initialRole: Role | null }) {
             {details.demoOtp ? (
               <DemoBox label="Demo OTP: shown on screen for this demonstration only" value={details.demoOtp} />
             ) : (
-              <Notice tone="warn" title="This OTP was not delivered.">
-                <p>Email delivery is not connected yet, so you cannot log in with these details at present.</p>
-              </Notice>
+              !details.smsSentTo && (
+                <Notice tone="warn" title="This OTP was not delivered.">
+                  <p>SMS and email delivery are not available at present, so you cannot log in with these details yet.</p>
+                </Notice>
+              )
             )}
+            {details.smsSentTo && <p className="text-sm">An SMS with the OTP was sent to <strong>{details.smsSentTo}</strong>.</p>}
             <div>
               <CodeInput id="otp" label="6-digit OTP" length={6} value={otp} onChange={setOtp} describedBy={describedBy("otp-expiry")} invalid={!!error} />
               <p id="otp-expiry" className="mt-1 text-sm">
