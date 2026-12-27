@@ -1,0 +1,68 @@
+import "server-only";
+import { createHmac, timingSafeEqual } from "node:crypto";
+import { cookies } from "next/headers";
+
+export type Role = "candidate" | "employer" | "admin";
+
+export interface Session {
+  profile_id: string;
+  sidh_id: string;
+  role: Role;
+  company_id: string | null;
+}
+
+export const PORTAL_PATHS: Record<Role, string> = {
+  candidate: "/candidate",
+  employer: "/employer",
+  admin: "/admin",
+};
+
+const COOKIE_NAME = "equiskill_session";
+const SESSION_TTL_SECONDS = 8 * 60 * 60;
+
+// The "session:" prefix keeps these signatures distinct from OTP hashes, which share the secret.
+function sign(payload: string): Buffer {
+  const secret = process.env.OTP_HASH_SECRET;
+  if (!secret) throw new Error("OTP_HASH_SECRET must be set.");
+  return createHmac("sha256", secret).update(`session:${payload}`).digest();
+}
+
+/** Call from a Route Handler or Server Function: cookies cannot be set while rendering. */
+export async function createSession(session: Session): Promise<void> {
+  const exp = Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS;
+  const payload = Buffer.from(JSON.stringify({ ...session, exp })).toString("base64url");
+  (await cookies()).set(COOKIE_NAME, `${payload}.${sign(payload).toString("base64url")}`, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: SESSION_TTL_SECONDS,
+  });
+}
+
+export async function getSession(): Promise<Session | null> {
+  const [payload, signature] = (await cookies()).get(COOKIE_NAME)?.value.split(".") ?? [];
+  if (!payload || !signature) return null;
+
+  const expected = sign(payload);
+  const actual = Buffer.from(signature, "base64url");
+  if (expected.length !== actual.length || !timingSafeEqual(expected, actual)) return null;
+
+  // The signature is valid, so this is JSON that createSession wrote.
+  const { exp, ...session } = JSON.parse(Buffer.from(payload, "base64url").toString()) as Session & { exp: number };
+  return exp > Date.now() / 1000 ? session : null;
+}
+
+export async function clearSession(): Promise<void> {
+  (await cookies()).delete(COOKIE_NAME);
+}
+
+/** Returns the error response to send, or null when the caller has the role. */
+export async function denyUnlessRole(role: Role): Promise<Response | null> {
+  const session = await getSession();
+  if (!session) return Response.json({ error: "Please log in to continue." }, { status: 401 });
+  if (session.role !== role) {
+    return Response.json({ error: "You do not have access to this service." }, { status: 403 });
+  }
+  return null;
+}

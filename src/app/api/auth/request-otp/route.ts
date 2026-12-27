@@ -1,0 +1,62 @@
+import { generateOtp, hashOtp, normalizeSidhId, OTP_TTL_SECONDS } from "@/lib/otp";
+import { supabaseAdmin } from "@/lib/supabaseAdmin";
+
+// Every new code brings 5 more guesses, so cap how many codes one ID can request.
+const MAX_REQUESTS = 10;
+const REQUEST_WINDOW_MS = 15 * 60 * 1000;
+
+export async function POST(request: Request) {
+  const body = await request.json().catch(() => null);
+  const sidhId = normalizeSidhId(body?.sidh_id);
+  if (!sidhId) return Response.json({ error: "Enter a valid SIDH ID." }, { status: 400 });
+
+  const { data: profile, error: profileError } = await supabaseAdmin
+    .from("profiles")
+    .select("email")
+    .eq("sidh_id", sidhId)
+    .maybeSingle();
+  if (profileError) return serverError(profileError);
+  if (!profile) return Response.json({ error: "SIDH ID not found." }, { status: 404 });
+
+  // In production, only DEMO- IDs can show their code, and only while DEMO_MODE is on.
+  const isOpenDemoId = sidhId.startsWith("DEMO-") && process.env.DEMO_MODE === "true";
+  if (!isOpenDemoId) {
+    const { count, error } = await supabaseAdmin
+      .from("otp_verifications")
+      .select("id", { count: "exact", head: true })
+      .eq("sidh_id", sidhId)
+      .gte("created_at", new Date(Date.now() - REQUEST_WINDOW_MS).toISOString());
+    if (error) return serverError(error);
+    if ((count ?? 0) >= MAX_REQUESTS) {
+      return Response.json({ error: "Too many OTP requests. Try again in 15 minutes." }, { status: 429 });
+    }
+  }
+
+  const code = generateOtp();
+  // TODO: no email provider is connected yet, so email_sent is recorded without a send.
+  const { error: insertError } = await supabaseAdmin.from("otp_verifications").insert({
+    sidh_id: sidhId,
+    email: profile.email,
+    otp_code_hash: hashOtp(sidhId, code),
+    expires_at: new Date(Date.now() + OTP_TTL_SECONDS * 1000).toISOString(),
+    email_sent: true,
+    whatsapp_sent: false,
+  });
+  if (insertError) return serverError(insertError);
+
+  // Real users' codes must never reach production responses or logs.
+  const revealOtp = process.env.NODE_ENV !== "production" || isOpenDemoId;
+  if (revealOtp) console.log(`[otp] ${sidhId}: ${code}`);
+
+  return Response.json({
+    success: true,
+    expires_in: OTP_TTL_SECONDS,
+    masked_email: profile.email.replace(/^(.).*@/, "$1***@"),
+    ...(revealOtp && { demo_otp: code }),
+  });
+}
+
+function serverError(error: { message: string }) {
+  console.error("[request-otp]", error.message);
+  return Response.json({ error: "Could not send the OTP. Please try again." }, { status: 500 });
+}
