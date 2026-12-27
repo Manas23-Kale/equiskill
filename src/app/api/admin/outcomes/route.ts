@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { denyUnlessRole } from "@/lib/auth";
+import { maskEmail, maskPhone } from "@/lib/format";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 
 const EMPLOYMENT_STATUSES = ["employed", "self_employed", "apprentice", "unemployed", "not_in_labour_force"] as const;
@@ -18,7 +19,7 @@ const ROW_COLUMNS = `
 `;
 
 interface OutcomeRow {
-  profile: { primary_phone: string | null; secondary_phone: string | null; [key: string]: unknown };
+  profile: { email: string; primary_phone: string | null; secondary_phone: string | null; [key: string]: unknown };
   [key: string]: unknown;
 }
 
@@ -90,8 +91,10 @@ export async function GET(request: NextRequest) {
       {
         rows: result.data.map((row) => ({
           ...row,
+          // Calls are placed by outcome ID, so the browser never needs full contact details.
           profile: {
             ...row.profile,
+            email: maskEmail(row.profile.email),
             primary_phone: maskPhone(row.profile.primary_phone),
             secondary_phone: maskPhone(row.profile.secondary_phone),
           },
@@ -105,11 +108,6 @@ export async function GET(request: NextRequest) {
     console.error("[admin/outcomes]", error);
     return Response.json({ error: "Could not load outcomes. Please try again." }, { status: 500 });
   }
-}
-
-/** Calls are placed by outcome ID, so the browser never needs the full number. */
-function maskPhone(phone: string | null) {
-  return phone && `${phone.slice(0, 3)}******${phone.slice(-4)}`;
 }
 
 function badRequest(error: string) {

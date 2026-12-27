@@ -1,26 +1,120 @@
 @import "tailwindcss";
 
+/* Every colour in the UI comes from these tokens, so high contrast is one swap. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light;
+  --page: #ffffff;
+  --panel: #f3f5f9;
+  --ink: #1a1a1a;
+  --muted: #4a5160;
+  --line: #8a92a3;
+  --navy: #0b2a5b;
+  --on-navy: #ffffff;
+  --link: #0b4aa2;
+  --focus: #b45309;
+  --chart: #1f5fbf;
+  --good: #14602b;
+  --warn: #7a4a00;
+  --bad: #a11212;
+}
+
+:root[data-contrast="high"] {
+  color-scheme: dark;
+  --page: #000000;
+  --panel: #000000;
+  --ink: #ffffff;
+  --muted: #ffffff;
+  --line: #ffffff;
+  --navy: #000000;
+  --on-navy: #ffff00;
+  --link: #ffff00;
+  --focus: #00ffff;
+  --chart: #ffff00;
+  --good: #7dff9b;
+  --warn: #ffd166;
+  --bad: #ff9c9c;
+}
+
+/* Everything is sized in rem, so changing the root scales the whole page. */
+:root[data-text-size="small"] {
+  font-size: 87.5%;
+}
+:root[data-text-size="large"] {
+  font-size: 118.75%;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-page: var(--page);
+  --color-panel: var(--panel);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-navy: var(--navy);
+  --color-on-navy: var(--on-navy);
+  --color-link: var(--link);
+  --color-good: var(--good);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+  --font-sans: var(--font-noto-sans);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  body {
+    background: var(--page);
+    color: var(--ink);
+    font-family: var(--font-sans), Arial, sans-serif;
+  }
+  :focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+  /* On navy, the page focus colour would be too dark to see. */
+  .on-navy :focus-visible {
+    outline-color: var(--on-navy);
+  }
+  button:not(:disabled) {
+    cursor: pointer;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer components {
+  .btn {
+    @apply inline-flex min-h-10 items-center justify-center gap-2 border border-link bg-navy px-4 py-2 text-sm font-semibold text-on-navy hover:underline disabled:cursor-not-allowed disabled:border-line disabled:bg-panel disabled:text-muted disabled:no-underline;
+  }
+  .btn-outline {
+    @apply inline-flex min-h-10 items-center justify-center gap-2 border border-link bg-page px-4 py-2 text-sm font-semibold text-link hover:underline disabled:cursor-not-allowed disabled:border-line disabled:text-muted disabled:no-underline;
+  }
+  .field {
+    @apply min-h-10 w-full border border-line bg-page px-2 py-1.5 text-sm text-ink;
+  }
+  .link {
+    @apply text-link underline underline-offset-2;
+  }
+  .data-table {
+    @apply w-full border-collapse text-left text-sm;
+  }
+  .data-table caption {
+    @apply px-1 py-2 text-left font-semibold;
+  }
+  .data-table th,
+  .data-table td {
+    @apply border border-line px-2.5 py-2 align-top;
+  }
+  .data-table thead th {
+    @apply bg-navy text-on-navy;
+  }
+  .data-table tbody th {
+    @apply bg-panel font-semibold;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .spin {
+    animation: spin 1s linear infinite;
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
 }

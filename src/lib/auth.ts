@@ -1,6 +1,8 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { connection } from "next/server";
 
 export type Role = "candidate" | "employer" | "admin";
 
@@ -50,6 +52,8 @@ export async function getSession(): Promise<Session | null> {
 
   // The signature is valid, so this is JSON that createSession wrote.
   const { exp, ...session } = JSON.parse(Buffer.from(payload, "base64url").toString()) as Session & { exp: number };
+  // Expiry must be checked against the real request time, never during a prerender or prefetch.
+  await connection();
   return exp > Date.now() / 1000 ? session : null;
 }
 
@@ -65,4 +69,12 @@ export async function denyUnlessRole(role: Role): Promise<Response | null> {
     return Response.json({ error: "You do not have access to this service." }, { status: 403 });
   }
   return null;
+}
+
+/** For portal pages: sends visitors to login, and logged-in users to their own portal. */
+export async function requirePortalSession(role: Role): Promise<Session> {
+  const session = await getSession();
+  if (!session) redirect("/login");
+  if (session.role !== role) redirect(PORTAL_PATHS[session.role]);
+  return session;
 }
