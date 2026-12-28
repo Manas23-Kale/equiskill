@@ -1,16 +1,18 @@
 "use client";
 
+import { BookOpen, Briefcase, ClipboardCheck, type LucideIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ComponentProps, type FormEvent } from "react";
+import { BrandLogo } from "@/components/BrandLogo";
 import { Notice } from "@/components/ui";
 import { sendJson } from "@/lib/api";
 import type { Role } from "@/lib/auth";
 
-const ROLES: { role: Role; name: string; text: string }[] = [
-  { role: "candidate", name: "Learner / Candidate", text: "Find jobs, follow your applications and see your training record." },
-  { role: "employer", name: "Employer", text: "Post jobs and programs, and review applicants." },
-  { role: "admin", name: "Reviewer / Admin", text: "Monitor outcomes, check records and follow up." },
+const ROLES: { role: Role; icon: LucideIcon; name: string; text: string }[] = [
+  { role: "candidate", icon: BookOpen, name: "Learner / Candidate", text: "Find jobs, follow your applications and see your training record." },
+  { role: "employer", icon: Briefcase, name: "Employer", text: "Post jobs and programs, and review applicants." },
+  { role: "admin", icon: ClipboardCheck, name: "Reviewer / Admin", text: "Monitor outcomes, check records and follow up." },
 ];
 
 const secondsUntil = (time: number) => Math.max(0, Math.ceil((time - Date.now()) / 1000));
@@ -157,24 +159,31 @@ export function LoginFlow({ initialRole, demo }: { initialRole: Role | null; dem
   );
 
   return (
-    <div className="mx-auto grid max-w-5xl items-center gap-8 md:grid-cols-2">
-      {/* White in every theme, because the drawing has dark lines and no background. */}
-      <div className="hidden bg-white p-4 md:block">
-        <Image src="/images/login-illustration.png" alt="" width={500} height={500} loading="eager" className="mx-auto h-auto w-full max-w-md" />
+    <div className="mx-auto grid max-w-5xl overflow-hidden rounded-lg border border-line bg-page md:grid-cols-[5fr_7fr]">
+      <div className="relative hidden md:block">
+        <Image src="/media/students-group.jpg" alt="" fill sizes="(min-width: 768px) 430px, 1px" loading="eager" className="object-cover object-[58%_50%]" />
       </div>
 
-      <div className="mx-auto w-full max-w-md rounded-2xl border-[10px] border-navy bg-page outline-1 outline-line">
-        <div aria-hidden="true" className="bg-navy pt-1 pb-2">
-          <div className="mx-auto h-1.5 w-14 rounded-full bg-on-navy/50" />
-        </div>
-        <div className="p-4 sm:p-6">
+      <div className="p-5 sm:p-8 md:min-h-[34rem]">
+        <div className="mx-auto max-w-md">
           <div className="mb-5 flex items-center gap-3">
-            <Image src="/images/sidh-badge.png" alt="" width={48} height={48} className="size-12 shrink-0 bg-white" />
-            <div>
-              <h2 ref={heading} tabIndex={-1} className="text-lg font-bold outline-none">{TITLES[step]}</h2>
-              {step !== "role" && <p className="text-sm text-muted">{selected?.name}</p>}
-            </div>
+            <BrandLogo className="size-14" />
+            <p>
+              <span className="block text-lg font-bold">EquiSkill</span>
+              <span className="block text-xs text-muted">Skill and Employment Outcome Intelligence Platform</span>
+            </p>
           </div>
+          <h2 ref={heading} tabIndex={-1} className="text-xl font-bold text-link outline-none">{TITLES[step]}</h2>
+          {step === "role" || !selected ? (
+            <p className="mt-1 mb-4 text-sm">Track your training, find work and follow what happens next.</p>
+          ) : (
+            <p className="my-4 flex items-center gap-3">
+              <span className="flex size-11 shrink-0 items-center justify-center rounded-full border border-line bg-panel text-link">
+                <selected.icon aria-hidden="true" className="size-5" />
+              </span>
+              {selected.name}
+            </p>
+          )}
 
           {step === "role" && (
             <ul className="space-y-3">
@@ -182,7 +191,7 @@ export function LoginFlow({ initialRole, demo }: { initialRole: Role | null; dem
                 <li key={item.role}>
                   <button
                     type="button"
-                    className="w-full border border-line p-3 text-left hover:border-link hover:bg-panel"
+                    className="flex w-full items-center gap-3 rounded-md border border-line p-3 text-left hover:border-link hover:bg-panel"
                     onClick={() => {
                       // Never carry one role's details over to another.
                       if (item.role !== role) {
@@ -193,8 +202,11 @@ export function LoginFlow({ initialRole, demo }: { initialRole: Role | null; dem
                       goTo("details");
                     }}
                   >
-                    <span className="block font-bold">{item.name}</span>
-                    <span className="block text-sm text-muted">{item.text}</span>
+                    <item.icon aria-hidden="true" className="size-6 shrink-0 text-link" />
+                    <span>
+                      <span className="block font-bold">{item.name}</span>
+                      <span className="block text-sm text-muted">{item.text}</span>
+                    </span>
                   </button>
                 </li>
               ))}
@@ -232,13 +244,18 @@ export function LoginFlow({ initialRole, demo }: { initialRole: Role | null; dem
                 </label>
               </div>
               {errorBox}
-              <button type="submit" className="btn-accent w-full" disabled={busy}>{busy ? "Please wait" : "Continue"}</button>
-              <button type="button" className="btn-outline w-full" disabled={busy} onClick={() => goTo("role")}>Change Role</button>
-              {role !== "admin" && (
-                <p className="text-center text-sm">
-                  <Link href={`/register?role=${role}`} className="link">No SIDH ID registered with your mobile number</Link>
+              <button type="submit" className="btn-accent w-full px-8 uppercase sm:w-auto" disabled={busy}>{busy ? "Please wait" : "Continue"}</button>
+              <div className="space-y-2 border-t border-line pt-4 text-sm">
+                <p>
+                  Not {selected?.role === "candidate" ? "a learner" : selected?.role === "employer" ? "an employer" : "a reviewer"}?{" "}
+                  <button type="button" className="link font-bold" disabled={busy} onClick={() => goTo("role")}>Change Role</button>
                 </p>
-              )}
+                {role !== "admin" && (
+                  <p>
+                    <Link href={`/register?role=${role}`} className="link font-bold">No SIDH ID registered with your mobile number</Link>
+                  </p>
+                )}
+              </div>
             </form>
           )}
 

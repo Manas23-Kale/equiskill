@@ -12,6 +12,7 @@ import { STAGE_NOTE, type OutcomeFacts, type VerificationStage } from "@/lib/out
 import { EMPLOYMENT_LABELS, FEEDBACK_LABELS, SECTORS, STATES } from "@/lib/reference";
 import { useApi } from "@/lib/useApi";
 import { CallDialog, type CallTarget } from "./CallDialog";
+import { OutcomeDialog, type OutcomeTarget } from "./OutcomeDialog";
 
 interface OutcomeRow extends OutcomeFacts {
   id: string;
@@ -39,6 +40,7 @@ export function OutcomesBrowser({ allowOverride }: { allowOverride: boolean }) {
   const query = params.toString();
   const { data, error, loading, reload } = useApi<OutcomesResponse>(`/api/admin/outcomes?${query}`);
   const [callTarget, setCallTarget] = useState<CallTarget | null>(null);
+  const [editing, setEditing] = useState<OutcomeTarget | null>(null);
 
   const value = (name: string) => params.get(name) ?? "";
 
@@ -90,7 +92,7 @@ export function OutcomesBrowser({ allowOverride }: { allowOverride: boolean }) {
                   <p>Change or clear the filters and try again.</p>
                 </Notice>
               ) : (
-                <OutcomesTable rows={data.rows} onCall={setCallTarget} />
+                <OutcomesTable rows={data.rows} onCall={setCallTarget} onEdit={setEditing} />
               )}
               <Pagination {...data.pagination} disabled={loading} onPage={goToPage} />
             </Section>
@@ -99,6 +101,7 @@ export function OutcomesBrowser({ allowOverride }: { allowOverride: boolean }) {
       </div>
 
       {callTarget && <CallDialog target={callTarget} allowOverride={allowOverride} onClose={() => setCallTarget(null)} />}
+      {editing && <OutcomeDialog target={editing} onClose={() => setEditing(null)} onSaved={reload} />}
     </>
   );
 }
@@ -133,7 +136,8 @@ function Figures({ kpis }: { kpis: OutcomesResponse["kpis"] }) {
   );
 }
 
-function OutcomesTable({ rows, onCall }: { rows: OutcomeRow[]; onCall: (target: CallTarget) => void }) {
+function OutcomesTable(props: { rows: OutcomeRow[]; onCall: (target: CallTarget) => void; onEdit: (target: OutcomeTarget) => void }) {
+  const { rows, onCall, onEdit } = props;
   return (
     <>
       <p className="mb-2 text-sm text-muted">{STAGE_NOTE} Milestones count months in work.</p>
@@ -193,6 +197,14 @@ function OutcomesTable({ rows, onCall }: { rows: OutcomeRow[]; onCall: (target: 
                   >
                     <Phone aria-hidden="true" className="size-4 shrink-0" />
                     Trigger Follow-Up Call Now
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-outline mt-2 w-40"
+                    aria-label={`Update outcome for ${row.profile.full_name}, ${row.profile.sidh_id}`}
+                    onClick={() => onEdit({ id: row.id, name: row.profile.full_name, sidhId: row.profile.sidh_id })}
+                  >
+                    Update outcome
                   </button>
                 </td>
               </tr>

@@ -35,6 +35,14 @@ export function show(value: Value, format: Format): string {
 export const HIDDEN_NOTE =
   "Under 5: fewer than 5 people, so the figure is hidden. Too early: too few people have had time to reach the milestone.";
 
+/** Limits of the records behind every report. Shown on the analytics page and in every PDF. */
+export const DATA_NOTES = [
+  "Certificates: one counts for a course only when its title is the same as the course's, ignoring capitals and outer spaces. Similar titles are not matched, so course figures are approximate and can be too low. Certificates are not checked.",
+  "Batches: a batch is the month a person's record was created here, not the day training began.",
+  "Reasons people are not in work: these are worked out from records. Nobody was asked.",
+  "Outcomes: work, pay and months in work are as last recorded by the person, their employer or a reviewer. They do not move on by themselves.",
+];
+
 /** "2026-03" becomes "03/2026". */
 export const monthLabel = (month: string) => month.split("-").reverse().join("/");
 

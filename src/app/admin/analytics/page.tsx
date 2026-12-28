@@ -6,6 +6,7 @@ import { SectionTabs } from "@/components/SectionTabs";
 import { Loading, Notice, PageHeading, PortalTag } from "@/components/ui";
 import { requirePortalSession } from "@/lib/auth";
 import { loadOrSetup } from "@/lib/database";
+import { DATA_NOTES } from "@/lib/reports/blocks";
 import { getFilterOptions } from "@/lib/reports/filters";
 import { ANALYTICS_SETUP } from "@/lib/reports/respond";
 import { FILTER_NAMES, FilterFields, type FilterValues } from "./FilterFields";
@@ -75,6 +76,13 @@ async function Analytics({ searchParams }: Pick<PageProps<"/admin/analytics">, "
         </details>
       </Form>
       <div className="mb-5"><ReportDialog options={options} values={values} /></div>
+
+      <details className="mb-5 border border-l-4 border-warn bg-panel p-3 text-sm" open>
+        <summary className="w-fit cursor-pointer font-semibold">Limits of these figures</summary>
+        <ul className="mt-2 max-w-4xl list-disc space-y-1 pl-5">
+          {DATA_NOTES.map((note) => <li key={note}>{note}</li>)}
+        </ul>
+      </details>
 
       <nav aria-label="Analysis" className="mb-5 border border-line p-2">
         <ul className="flex flex-wrap gap-1">

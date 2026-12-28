@@ -211,6 +211,7 @@ interface HireRow {
   sector: string;
   employment_status: string;
   retention_months: number;
+  updated_at: string;
   profile: { full_name: string };
 }
 
@@ -218,7 +219,7 @@ interface HireRow {
 export async function getHires(companyId: string) {
   const { data, error } = await supabaseAdmin
     .from("candidate_outcomes")
-    .select("id, sector, employment_status, retention_months, profile:profiles!candidate_outcomes_profile_id_fkey!inner(full_name)")
+    .select("id, sector, employment_status, retention_months, updated_at, profile:profiles!candidate_outcomes_profile_id_fkey!inner(full_name)")
     .eq("company_id", companyId)
     .order("retention_months", { ascending: false })
     .order("id")

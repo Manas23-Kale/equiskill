@@ -7,9 +7,11 @@ import { FactTable, Loading, MilestoneTags, Notice, PageHeading, PortalTag, Sect
 import { requirePortalSession } from "@/lib/auth";
 import { formatNumber, formatSalaryRange } from "@/lib/format";
 import { STAGE_NOTE } from "@/lib/outcomes";
+import { getHiresToRecord } from "@/lib/outcomeUpdates";
 import { getEmployerOverview, getHires } from "@/lib/portalData";
 import { EMPLOYMENT_LABELS, JOB_STATUS_LABELS, STATES } from "@/lib/reference";
 import { CreateListing } from "./CreateListing";
+import { UpdateHire } from "./UpdateHire";
 
 export const metadata: Metadata = { title: "Employer portal" };
 
@@ -36,7 +38,7 @@ async function EmployerOverview() {
     );
   }
 
-  const recruits = await getHires(session.company_id);
+  const [recruits, toRecord] = await Promise.all([getHires(session.company_id), company.verified ? getHiresToRecord(session.company_id) : []]);
   const location = (row: { district: string; state: string }) => `${row.district}, ${STATES[row.state] ?? row.state}`;
   return (
     <>
@@ -94,15 +96,20 @@ async function EmployerOverview() {
                       <td><MilestoneTags outcome={hire} /></td>
                       <td><StageBadge stage={hire.stage} /></td>
                       <td>
-                        {hire.stage === "Employer Confirmed" || hire.stage === "Verified" ? (
-                          "None needed"
-                        ) : company.verified ? (
-                          <ActionButton
-                            url="/api/employer/hires"
-                            payload={{ candidate_outcome_id: hire.id }}
-                            label="Confirm hire"
-                            describe={hire.profile.full_name}
-                          />
+                        {company.verified ? (
+                          <div className="flex flex-wrap gap-2">
+                            {hire.stage !== "Employer Confirmed" && hire.stage !== "Verified" && (
+                              <ActionButton
+                                url="/api/employer/hires"
+                                payload={{ candidate_outcome_id: hire.id }}
+                                label="Confirm hire"
+                                describe={hire.profile.full_name}
+                              />
+                            )}
+                            <UpdateHire
+                              hire={{ id: hire.id, name: hire.profile.full_name, updatedAt: hire.updated_at, status: hire.employment_status, months: hire.retention_months }}
+                            />
+                          </div>
                         ) : (
                           "Available once your company is verified"
                         )}
@@ -115,6 +122,23 @@ async function EmployerOverview() {
           </>
         )}
       </Section>
+
+      {toRecord.length > 0 && (
+        <Section title="Selected, not yet recorded as hired">
+          <p className="mb-2 text-sm text-muted">You selected these people for a job. Record them once they start work, so their outcome is counted.</p>
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {toRecord.map((person) => (
+              <li key={person.id} className="flex flex-wrap items-center justify-between gap-3 border border-line p-3">
+                <div>
+                  <p className="font-semibold">{person.full_name}</p>
+                  <p className="text-sm text-muted">{person.job_title}</p>
+                </div>
+                <UpdateHire hire={{ id: person.id, name: person.full_name, updatedAt: person.updated_at }} isNew />
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
 
       <Section title="Jobs and skilling programs">
         {company.verified ? (

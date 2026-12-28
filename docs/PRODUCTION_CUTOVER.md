@@ -11,7 +11,7 @@ Work through the parts in order. The final demo should happen before part 3.
 |---|---|---|
 | DLT registration (entity, sender header, message template) | SMS to Indian numbers | Done with a telecom operator's DLT portal, then added to the SMS provider account |
 | Upgraded Twilio account | Calls and SMS to unverified numbers | Trial accounts reach only verified numbers |
-| Contact for privacy requests and deletion | Holding real personal data | Add it to the policies page. Take advice on the Digital Personal Data Protection Act |
+| Contact for privacy requests and deletion | Holding real personal data | Put a shared inbox in `PRIVACY_CONTACT_EMAIL`, and the policies page shows it. Take advice on the Digital Personal Data Protection Act |
 
 Register this template, or register your own wording and put it in `OTP_SMS_TEXT` with `{code}` where the OTP goes:
 
@@ -31,6 +31,7 @@ Take a backup, then run these in the Supabase SQL Editor. Each is safe to run ag
 4. `supabase/phase7_applications.sql`: login PINs, job applications and certificates
 5. `supabase/phase8_employer.sql`: job alerts, match scores, courses and company verification
 6. `supabase/phase9_analytics.sql`: reviewer analytics, recommendations and PDF reports
+7. `supabase/phase10_outcome_updates.sql`: outcome updates by reviewers and employers, with a history
 
 `phase5_demo_data.sql` and `phase9_demo_data.sql` are optional sample data for the demo. Do not run them for real use.
 
@@ -48,7 +49,7 @@ values ('REV-0001', 'admin', 'Full Name', 'name@example.com', '+91XXXXXXXXXX');
 
 The demo used these keys, and old deployments still hold them. Collect the new values first, then deploy (3b), then revoke the old ones (3c).
 
-- [ ] `OTP_HASH_SECRET`: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. This logs everyone out, and stops every PIN from working unless `PIN_HASH_SECRET` is set separately. People then reset their PIN by SMS
+- [ ] `OTP_HASH_SECRET`: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. This logs everyone out. PINs are hashed with it too unless `PIN_HASH_SECRET` is set. **To keep existing PINs, first set `PIN_HASH_SECRET` to the current `OTP_HASH_SECRET`, then change `OTP_HASH_SECRET`.** Deploy both together. If the old secret has leaked, use a new value for both: everyone then resets their PIN by SMS
 - [ ] `SUPABASE_SERVICE_ROLE_KEY`: create a new secret key in Supabase, Project Settings, API Keys
 - [ ] `NEXT_PUBLIC_SUPABASE_ANON_KEY`: change it too if you disable the legacy keys
 - [ ] Database password: Supabase, Database settings. Only `DATABASE_URL` uses it, and the website does not
@@ -69,6 +70,8 @@ vercel env add OTP_HASH_SECRET production
 
 vercel env rm DEMO_MODE production
 vercel env add DEMO_MODE production              # false
+vercel env add PIN_HASH_SECRET production        # see 3a
+vercel env add PRIVACY_CONTACT_EMAIL production  # a shared inbox
 vercel env add APP_BASE_URL production           # https://equiskill-red.vercel.app
 vercel env add OTP_SMS_PROVIDER production       # twilio
 vercel env add TWILIO_SMS_FROM production        # Messaging Service ID (MG...) or sender header
@@ -76,10 +79,13 @@ vercel env add PROOF_STORAGE_BUCKET production   # proof-documents
 
 # Preview sites share the same database, so demo mode must be off there too
 vercel env rm DEMO_MODE preview
+vercel env add DEMO_MODE preview                 # false
 
 vercel env ls
 vercel --prod
 ```
+
+The Maharashtra seal, the Skill India logo and the leader's portrait stay hidden unless `NEXT_PUBLIC_SHOW_OFFICIAL_MARKS` and `NEXT_PUBLIC_SHOW_LEADER_PORTRAIT` are `true`. Turn them on only with written clearance, and otherwise delete the files from `public/`, because they can still be opened by address. The trainee photo on the home page shows Skill India logos on the uniforms, so clear or replace that too.
 
 `APP_BASE_URL` must be the final address. A redirect, such as to a custom domain, breaks call updates.
 
@@ -151,6 +157,7 @@ Then, by hand:
 | Calls stay at Queued | `APP_BASE_URL` is wrong, or the log shows "signature rejected". "Refresh call log" asks Twilio directly |
 | "File storage is not available" | See `docs/STORAGE_SETUP.md` |
 | "Analytics is not set up yet" | Run `supabase/phase9_analytics.sql` |
+| "Outcome updates are not set up yet" | Run `supabase/phase10_outcome_updates.sql` |
 | "[rate-limit] not active" in the logs | Run `supabase/phase6_hardening.sql` |
 
 ## Limits now in place

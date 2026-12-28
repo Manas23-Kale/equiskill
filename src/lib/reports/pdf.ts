@@ -2,7 +2,7 @@ import "server-only";
 import { PDFDocument, rgb, StandardFonts, type PDFFont, type RGB } from "pdf-lib";
 import { formatDateTime } from "@/lib/format";
 import { STATES } from "@/lib/reference";
-import { show, type Block, type Value } from "@/lib/reports/blocks";
+import { DATA_NOTES, show, type Block, type Value } from "@/lib/reports/blocks";
 import type { Report } from "@/lib/reports/build";
 
 // Draws a report's blocks on A4 pages with pdf-lib, which is plain JavaScript: no browser, no font
@@ -316,6 +316,9 @@ export async function renderPdf(report: Report): Promise<Uint8Array<ArrayBuffer>
       ]),
     );
   }
+
+  heading("Limits of these figures");
+  for (const note of DATA_NOTES) paragraph(note, 8.5, regular, INK, 4);
 
   const pages = doc.getPages();
   pages.forEach((sheet, i) => {

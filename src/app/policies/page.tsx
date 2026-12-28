@@ -6,6 +6,7 @@ export const metadata: Metadata = { title: "Policies" };
 
 export default function PoliciesPage() {
   const demo = demoIsOn();
+  const contact = process.env.PRIVACY_CONTACT_EMAIL?.trim();
   return (
     <div className="max-w-3xl">
       <PageHeading title="Policies">These notes describe {demo ? "the demonstration" : "the site"} as it is built today.</PageHeading>
@@ -59,8 +60,21 @@ export default function PoliciesPage() {
               Reviewers&apos; reports use totals from everyone&apos;s records, without names or contact details. Figures about fewer than 5 people
               are hidden.
             </li>
+            <li>
+              Reviewers can update your training status, work, pay and months in work. A verified employer can update these, except training
+              status, for its own hires and for people it selected for a job. Each change is kept with who made it, when, and the values before and after.
+            </li>
             {demo && <li>Please do not enter real personal documents or details.</li>}
           </ul>
+          <h3 className="mt-4 mb-1 font-bold">Privacy contact</h3>
+          {contact ? (
+            <p>
+              To see, correct or delete your data, or to complain, write to <a href={`mailto:${contact}`} className="link break-all">{contact}</a>.
+              Give your login ID, but never your PIN or an OTP.
+            </p>
+          ) : (
+            <p>No privacy contact has been set yet. One will be shown here before this site holds real people&apos;s records.</p>
+          )}
         </Section>
       </div>
       <div id="accessibility">

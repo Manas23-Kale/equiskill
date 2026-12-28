@@ -102,3 +102,6 @@ export const CALL_STATUS_LABELS: Record<string, string> = {
   failed: "Failed",
   canceled: "Cancelled",
 };
+
+export const MAX_MONTHLY_PAY = 10_000_000;
+export const MAX_MONTHS_IN_WORK = 600;

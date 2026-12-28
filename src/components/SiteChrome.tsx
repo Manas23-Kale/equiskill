@@ -1,10 +1,13 @@
+import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
+import { BrandLogo } from "@/components/BrandLogo";
 import { DisplayControls } from "@/components/DisplayControls";
+import { HideOnHome } from "@/components/HideOnHome";
 import { LogoutButton } from "@/components/LogoutButton";
 import { NavLinks } from "@/components/NavLinks";
-import { LogoMark } from "@/components/LogoMark";
 import { getSession, PORTAL_PATHS, type Role } from "@/lib/auth";
+import { OFFICIAL_MARKS, SHOW_OFFICIAL_MARKS } from "@/lib/brand";
 import { demoIsOn } from "@/lib/demo";
 import { LAST_UPDATED } from "@/lib/reference";
 
@@ -24,7 +27,7 @@ export function SiteHeader() {
       </div>
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-4">
         <div className="flex items-center gap-3">
-          <LogoMark className="size-12 shrink-0" />
+          <BrandLogo className="size-14 sm:size-16" />
           <div>
             <Link href="/" className="text-2xl font-bold sm:text-3xl">
               EquiSkill
@@ -32,7 +35,7 @@ export function SiteHeader() {
             <p className="text-sm">Skill and Employment Outcome Intelligence Platform</p>
           </div>
         </div>
-        <ProblemStatementMark />
+        {SHOW_OFFICIAL_MARKS && <OfficialMarks />}
         <div className="flex min-h-8 flex-wrap items-center gap-3 text-sm">
           <Suspense fallback={null}>
             <SessionStatus />
@@ -53,17 +56,18 @@ async function SessionNav() {
   return <NavLinks portal={session ? [PORTAL_PATHS[session.role], PORTAL_NAMES[session.role]] : undefined} />;
 }
 
-/**
- * Text only: no emblem or government logo. It names whose problem statement this answers and says
- * that there is no endorsement, so it cannot be mistaken for an official mark.
- */
-function ProblemStatementMark() {
+/** See src/lib/brand.ts before a public launch. The caption keeps the marks from reading as an endorsement. */
+function OfficialMarks() {
   return (
-    <p className="hidden border-2 border-on-navy px-3 py-1.5 text-xs leading-snug sm:block">
-      <span className="block font-bold">Government of Maharashtra</span>
-      <span className="block">Problem statement PS 26135</span>
-      <span className="block">Student entry, not endorsed</span>
-    </p>
+    <div className="flex items-center gap-3">
+      {OFFICIAL_MARKS.map(({ src, alt, width, height }) => (
+        <Image key={src} src={src} alt={alt} width={width} height={height} loading="eager" className="h-12 w-auto bg-white p-0.5 sm:h-14" />
+      ))}
+      <p className="text-xs leading-snug">
+        Student entry,
+        <span className="block">not endorsed</span>
+      </p>
+    </div>
   );
 }
 
@@ -91,18 +95,28 @@ async function SessionStatus() {
   );
 }
 
+/** Every page but the home page. The footer says the site is not official on all of them. */
 export function DemoNotice() {
   return (
-    <aside aria-label="Site notice" className="border-b-2 border-warn bg-panel px-4 py-2 text-center text-sm font-semibold">
-      {demoIsOn() && "Demonstration project. Sample data. "}Not an official government website.
-    </aside>
+    <HideOnHome>
+      <aside aria-label="Site notice" className="border-b-2 border-warn bg-panel px-4 py-2 text-center text-sm font-semibold">
+        {demoIsOn() && "Demonstration project. Sample data. "}Not an official government website.
+      </aside>
+    </HideOnHome>
   );
 }
 
 export function SiteFooter() {
   return (
     <footer className="on-navy mt-10 border-t border-line bg-navy text-sm text-on-navy">
-      <div className="mx-auto flex max-w-7xl flex-wrap justify-between gap-x-8 gap-y-3 px-4 py-5">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-8 gap-y-3 px-4 py-5">
+        <div className="flex items-center gap-3">
+          <BrandLogo className="size-12" />
+          <p>
+            <span className="block font-bold">EquiSkill</span>
+            Student project. Not an official government website.
+          </p>
+        </div>
         <nav aria-label="About and policies">
           <ul className="flex flex-wrap gap-x-5 gap-y-2 underline underline-offset-2">
             <li><Link href="/about">About and team</Link></li>

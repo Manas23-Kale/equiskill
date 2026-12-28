@@ -1,6 +1,7 @@
 import { denyUnlessRole, getSession } from "@/lib/auth";
 import { assertOk, errorResponse } from "@/lib/database";
 import { isUuid } from "@/lib/input";
+import { saveOutcome } from "@/lib/outcomeUpdates";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 
 /** Confirms { candidate_outcome_id } as a real hire. Works only for the session's own verified company. */
@@ -38,4 +39,14 @@ export async function POST(request: Request) {
   } catch (error) {
     return errorResponse("employer/hires", error);
   }
+}
+
+/** Updates { candidate_outcome_id, seen, employment_status, retention_months, monthly_salary?, note? } for the company's own hire. */
+export async function PATCH(request: Request) {
+  const denied = await denyUnlessRole("employer");
+  if (denied) return denied;
+  const session = await getSession();
+  if (!session?.company_id) return Response.json({ error: "No company is linked to this login." }, { status: 409 });
+  const body = await request.json().catch(() => null);
+  return saveOutcome(body?.candidate_outcome_id, body, session);
 }
