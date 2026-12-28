@@ -1,5 +1,6 @@
 import "server-only";
-import { assertOk } from "@/lib/database";
+import { assertOk, loadOrSetup } from "@/lib/database";
+import { getApplicantMatches, type Match } from "@/lib/matching";
 import type { ApplicationStatus } from "@/lib/reference";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 
@@ -10,7 +11,7 @@ export interface CandidateApplication {
   status: ApplicationStatus;
   share_contact: boolean;
   created_at: string;
-  job: { id: string; title: string; listing_type: string; state: string; district: string; company: { name: string } };
+  job: { id: string; title: string; listing_type: string; status: string; state: string; district: string; company: { name: string } };
   events: { status: ApplicationStatus; created_at: string }[];
 }
 
@@ -19,7 +20,7 @@ export async function getMyApplications(profileId: string): Promise<CandidateApp
     .from("job_applications")
     .select(
       `id, status, share_contact, created_at,
-       job:jobs!inner(id, title, listing_type, state, district, company:companies!inner(name)),
+       job:jobs!inner(id, title, listing_type, status, state, district, company:companies!inner(name)),
        events:application_events(status, created_at)`,
     )
     .eq("profile_id", profileId)
@@ -37,7 +38,9 @@ export interface Applicant {
   status: ApplicationStatus;
   message: string | null;
   created_at: string;
-  job: { id: string; title: string; required_skills: string[] };
+  job: { id: string; title: string; status: string };
+  /** Null until the Phase 8 migration is run. */
+  match: (Match & { readiness: number }) | null;
   full_name: string;
   location: { state: string | null; district: string | null };
   unverified: boolean;
@@ -47,7 +50,7 @@ export interface Applicant {
   certificates: { title: string; issuer: string }[] | null;
 }
 
-interface ApplicantRow extends Omit<Applicant, "full_name" | "location" | "unverified" | "contact" | "details" | "certificates"> {
+interface ApplicantRow extends Omit<Applicant, "full_name" | "match" | "location" | "unverified" | "contact" | "details" | "certificates"> {
   share_contact: boolean;
   profile: {
     full_name: string;
@@ -68,7 +71,7 @@ export async function getApplicants(companyId: string, status: string | null): P
     .from("job_applications")
     .select(
       `id, status, message, share_contact, created_at,
-       job:jobs!inner(id, title, required_skills),
+       job:jobs!inner(id, title, status),
        profile:profiles!inner(full_name, email, primary_phone, state, district, registration_source, verification_status,
          details:candidate_profiles(qualification, experience_years, skills, summary, share_certificates),
          certificates:candidate_certificates(title, issuer))`,
@@ -76,13 +79,17 @@ export async function getApplicants(companyId: string, status: string | null): P
     .eq("job.company_id", companyId)
     .neq("status", "withdrawn");
   if (status) query = query.eq("status", status);
-  const { data, error } = await query
-    .order("created_at", { ascending: false })
-    .limit(MAX_APPLICANTS_SHOWN)
-    .overrideTypes<ApplicantRow[], { merge: false }>();
+  const [{ data, error }, matches] = await Promise.all([
+    query
+      .order("created_at", { ascending: false })
+      .limit(MAX_APPLICANTS_SHOWN)
+      .overrideTypes<ApplicantRow[], { merge: false }>(),
+    loadOrSetup(() => getApplicantMatches(companyId)),
+  ]);
   assertOk(error, "applicants");
   return (data ?? []).map(({ share_contact, profile, ...row }) => ({
     ...row,
+    match: matches.data?.get(row.id) ?? null,
     full_name: profile.full_name,
     location: { state: profile.state, district: profile.district },
     unverified: profile.registration_source === "self_registered" && profile.verification_status !== "verified",

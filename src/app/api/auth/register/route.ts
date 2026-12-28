@@ -1,3 +1,4 @@
+import { cleanRegistration } from "@/lib/company";
 import { errorResponse, SetupError, isMissingSchema } from "@/lib/database";
 import { demoIsOn } from "@/lib/demo";
 import { cleanChoice, cleanEmail, cleanMobile, cleanSector, cleanState, cleanText } from "@/lib/input";
@@ -46,7 +47,9 @@ export async function POST(request: Request) {
   if (role === "employer") {
     const companyName = cleanText(body.company_name, 2, 120);
     if (!companyName) return badRequest("Enter your company name.");
-    details = { company_name: companyName };
+    const registration = cleanRegistration(body);
+    if ("problem" in registration) return badRequest(registration.problem);
+    details = { company_name: companyName, ...registration.registration };
   } else {
     // Nobody has proved yet that this phone is theirs, so in real use sharing and calls stay off
     // until the person logs in with an OTP by SMS and turns them on.
@@ -82,7 +85,7 @@ export async function POST(request: Request) {
       return Response.json({ error: "Registration is busy. Please try again in an hour." }, { status: 429 });
     }
 
-    const { data, error } = await supabaseAdmin.rpc("register_with_pin", {
+    const { data, error } = await supabaseAdmin.rpc(role === "employer" ? "register_employer" : "register_with_pin", {
       p: { ...account, secondary_phone: secondaryPhone, ...details },
       p_pin_hash: await hashPin(body.pin),
     });
@@ -97,6 +100,6 @@ export async function POST(request: Request) {
   }
 }
 
-function badRequest(error: string) {
+function badRequest(error: string | undefined) {
   return Response.json({ error }, { status: 400 });
 }

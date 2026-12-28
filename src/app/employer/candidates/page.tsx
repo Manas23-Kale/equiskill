@@ -3,13 +3,15 @@ import Form from "next/form";
 import Link from "next/link";
 import { Suspense } from "react";
 import { FilterSelect } from "@/components/FilterSelect";
+import { MatchNote, MatchScore, ReadinessTag } from "@/components/MatchScore";
 import { SectionTabs } from "@/components/SectionTabs";
 import { Loading, Notice, PageHeading, PortalTag, TableScroll } from "@/components/ui";
 import { requirePortalSession } from "@/lib/auth";
 import { loadOrSetup } from "@/lib/database";
 import { formatNumber } from "@/lib/format";
 import { cleanSector, cleanState, cleanText } from "@/lib/input";
-import { getEmployerOverview, SEARCH_PAGE_SIZE, searchCandidates, type CandidateMatch } from "@/lib/portalData";
+import { SEARCH_PAGE_SIZE, searchCandidates, type CandidateMatch } from "@/lib/matching";
+import { getEmployerOverview } from "@/lib/portalData";
 import { EMPLOYMENT_LABELS, SECTORS, STATES } from "@/lib/reference";
 
 export const metadata: Metadata = { title: "Find candidates" };
@@ -30,8 +32,9 @@ export default function FindCandidatesPage({ searchParams }: PageProps<"/employe
 
 async function CandidateSearch({ searchParams }: Pick<PageProps<"/employer/candidates">, "searchParams">) {
   const session = await requirePortalSession("employer");
-  const { company, jobs } = await getEmployerOverview(session.company_id);
-  if (!company) return <Notice tone="warn" title="No company is linked to this login, so it cannot search for candidates." />;
+  const companyId = session.company_id;
+  const { company, jobs } = await getEmployerOverview(companyId);
+  if (!companyId || !company) return <Notice tone="warn" title="No company is linked to this login, so it cannot search for candidates." />;
   // Anyone can register as an employer, so personal data stays closed until a reviewer has checked the company.
   if (!company.verified) return <Notice tone="warn" title="You can search for candidates once a reviewer has verified your company." />;
 
@@ -41,9 +44,7 @@ async function CandidateSearch({ searchParams }: Pick<PageProps<"/employer/candi
   const skill = cleanText(params.skill, 2, 50);
   const listing = jobs.find((job) => job.id === params.listing);
   const page = Math.min(1000, Math.max(1, Number.parseInt(String(params.page), 10) || 1));
-  const skills = [...(listing?.required_skills ?? []), ...(skill ? [skill] : [])];
-
-  const { data, setup } = await loadOrSetup(() => searchCandidates({ skills, state, sector, page }));
+  const { data, setup } = await loadOrSetup(() => searchCandidates({ companyId, jobId: listing?.id ?? null, skill, state, sector, page }));
   if (setup !== null) return <Notice tone="warn" title={setup} />;
 
   const total = data[0]?.total ?? 0;
@@ -64,7 +65,7 @@ async function CandidateSearch({ searchParams }: Pick<PageProps<"/employer/candi
         <FilterSelect
           name="listing"
           label="Match to your listing"
-          allLabel="No listing"
+          allLabel="Best of my open jobs"
           options={jobs.filter((job) => job.required_skills.length > 0).map((job) => [job.id, job.title])}
           defaultValue={listing?.id ?? ""}
         />
@@ -86,10 +87,11 @@ async function CandidateSearch({ searchParams }: Pick<PageProps<"/employer/candi
         <>
           <p className="mb-2 text-sm">
             {formatNumber(total)} candidates.{" "}
-            {skills.length > 0
-              ? `The match counts these skills in each profile: ${skills.join(", ")}. The highest match comes first.`
-              : "Choose a listing or a skill to rank candidates by match."}
+            {listing
+              ? `Compared with ${listing.title}. The highest match comes first.`
+              : "Each is compared with the open job of yours that suits them best. The highest match comes first."}
           </p>
+          <MatchNote />
           <MatchesTable rows={data} />
           <nav aria-label="Candidate pages" className="mt-3 flex items-center gap-3 text-sm">
             {page > 1 && <Link href={pageLink(page - 1)} className="btn-outline">Previous</Link>}
@@ -105,7 +107,7 @@ async function CandidateSearch({ searchParams }: Pick<PageProps<"/employer/candi
 function MatchesTable({ rows }: { rows: CandidateMatch[] }) {
   return (
     <TableScroll label="Matching candidates">
-      <table className="data-table min-w-260">
+      <table className="data-table min-w-300">
         <caption>Candidates who agreed to be found</caption>
         <thead>
           <tr>
@@ -122,13 +124,10 @@ function MatchesTable({ rows }: { rows: CandidateMatch[] }) {
             <tr key={row.profile_id}>
               <th scope="row">
                 {row.full_name}
+                <ReadinessTag score={row.readiness} />
                 {row.unverified && <span className="block text-xs font-semibold text-warn">Unverified account</span>}
               </th>
-              <td className="whitespace-nowrap">
-                {row.required_skills > 0
-                  ? `${row.matched_skills} of ${row.required_skills} (${Math.round((row.matched_skills / row.required_skills) * 100)}%)`
-                  : "Not ranked"}
-              </td>
+              <td><MatchScore match={row} jobTitle={row.job_title} /></td>
               <td>{row.skills.join(", ") || "None listed"}</td>
               <td>
                 {row.sector}, {EMPLOYMENT_LABELS[row.employment_status] ?? row.employment_status}
@@ -146,7 +145,7 @@ function MatchesTable({ rows }: { rows: CandidateMatch[] }) {
                     <span className="block">{row.primary_phone}</span>
                   </>
                 ) : (
-                  "Not shared"
+                  <span className="whitespace-nowrap">Not shared</span>
                 )}
               </td>
             </tr>

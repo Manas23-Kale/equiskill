@@ -30,6 +30,7 @@ export function ProfileEditor({ saved, phoneProblem }: { saved: CandidateProfile
     visible_to_employers: saved?.visible_to_employers ?? false,
     share_contact: saved?.share_contact ?? false,
     share_certificates: saved?.share_certificates ?? false,
+    job_alerts: saved?.job_alerts ?? false,
     consent_followup: saved?.consent_followup ?? false,
   });
   const [busy, setBusy] = useState(false);
@@ -197,14 +198,14 @@ export function ProfileEditor({ saved, phoneProblem }: { saved: CandidateProfile
           />
           <p id="summary-help" className="text-sm text-muted">Emails and phone numbers are removed from this text when you save.</p>
         </div>
-        <ConsentChoices value={consents} onChange={setConsents} phoneProblem={phoneProblem} withCertificates />
+        <ConsentChoices value={consents} onChange={setConsents} phoneProblem={phoneProblem} inPortal />
         <div className="flex flex-wrap gap-2">
           <button type="submit" className="btn" disabled={busy}>{busy ? "Please wait" : "Save profile and choices"}</button>
           <button
             type="button"
             className="btn-outline"
             disabled={busy}
-            onClick={() => remove("/api/candidate/profile", "Delete your saved skills, summary and qualification, and stop sharing with employers? Your certificates and applications stay.")}
+            onClick={() => remove("/api/candidate/profile", "Delete your saved skills, summary and qualification, and stop sharing and job alerts? Your certificates and applications stay.")}
           >
             Delete saved details
           </button>

@@ -7,7 +7,7 @@ import { sendJson } from "@/lib/api";
 import { SECTORS, STATES } from "@/lib/reference";
 
 interface Props {
-  company: { sector: string; state: string; district: string; verified: boolean };
+  company: { sector: string; state: string; district: string };
 }
 
 export function CreateListing({ company }: Props) {
@@ -29,7 +29,7 @@ export function CreateListing({ company }: Props) {
     setBusy(false);
     if (ok) {
       setOpen(false);
-      setResult({ ok, text: `"${body.job.title}" was added.${company.verified ? "" : " It stays hidden from the public list until your company is verified."}` });
+      setResult({ ok, text: `"${body.job.title}" was published.${body.job.listing_type === "job" ? ` Candidates alerted: ${body.alerted}.` : ""}` });
       router.refresh();
     } else {
       setResult({ ok, text: body.error });

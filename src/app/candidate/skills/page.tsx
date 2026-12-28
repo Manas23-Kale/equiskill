@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { CourseLink } from "@/components/CourseLink";
 import { SectionTabs } from "@/components/SectionTabs";
 import { Loading, Notice, PageHeading, PortalTag, Section, TableScroll } from "@/components/ui";
 import { requirePortalSession } from "@/lib/auth";
 import { loadOrSetup } from "@/lib/database";
+import type { PublicCourse } from "@/lib/courses";
 import { getSkillGaps } from "@/lib/jobs";
 import { getCandidateProfile, getCandidateRecord } from "@/lib/portalData";
 import { STATES } from "@/lib/reference";
@@ -35,7 +37,7 @@ async function SkillGaps() {
   const sector = record?.outcome?.sector;
   if (!sector) return <Notice title="No sector is recorded for you yet, so there is nothing to compare." />;
 
-  const { jobCount, rows, courses } = await getSkillGaps(sector, saved.data?.skills ?? []);
+  const { jobCount, rows, programs, courses } = await getSkillGaps(sector, saved.data?.skills ?? []);
   if (rows.length === 0) return <Notice title={`No open ${sector} jobs list the skills they need at present.`} />;
   const shown = rows.slice(0, MAX_SHOWN);
   const owned = shown.filter((row) => row.owned).length;
@@ -76,8 +78,9 @@ async function SkillGaps() {
       </Section>
 
       <Section title="Recommended courses">
-        {courses.length === 0 ? (
-          <Notice title="No open skilling program teaches your missing skills at present." />
+        {courses.length > 0 && <CourseTable courses={courses} />}
+        {programs.length === 0 ? (
+          courses.length === 0 && <Notice title="No open course or skilling program teaches your missing skills at present." />
         ) : (
           <TableScroll label="Recommended courses">
             <table className="data-table min-w-140">
@@ -91,7 +94,7 @@ async function SkillGaps() {
                 </tr>
               </thead>
               <tbody>
-                {courses.map(({ job, teaches }) => (
+                {programs.map(({ job, teaches }) => (
                   <tr key={job.id}>
                     <th scope="row">
                       {job.title}
@@ -119,5 +122,42 @@ async function SkillGaps() {
         </p>
       </Section>
     </>
+  );
+}
+
+function CourseTable({ courses }: { courses: { course: PublicCourse; teaches: string[] }[] }) {
+  return (
+    <div className="mb-5">
+      <TableScroll label="Courses on employers' websites">
+        <table className="data-table min-w-200">
+          <caption>Courses on employers&apos; own websites that teach a skill you are missing</caption>
+          <thead>
+            <tr>
+              <th scope="col">Course</th>
+              <th scope="col">Teaches</th>
+              <th scope="col">What you will get</th>
+              <th scope="col">Level and duration</th>
+              <th scope="col">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {courses.map(({ course, teaches }) => (
+              <tr key={course.id}>
+                <th scope="row">
+                  {course.title}
+                  <span className="block text-xs font-normal">{course.company.name}</span>
+                  <span className="block text-xs font-normal">{course.description}</span>
+                </th>
+                <td>{teaches.join(", ")}</td>
+                <td><ul className="list-disc pl-4 text-xs">{course.outcomes.map((outcome) => <li key={outcome}>{outcome}</li>)}</ul></td>
+                <td>{course.level}, {course.duration}</td>
+                <td><CourseLink url={course.url} title={course.title} /></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </TableScroll>
+      <p className="mt-2 text-sm text-muted">These links leave EquiSkill. The employer runs the course and its website.</p>
+    </div>
   );
 }

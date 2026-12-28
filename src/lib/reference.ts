@@ -56,6 +56,24 @@ export const SECTOR_SKILLS: Record<string, string[]> = {
 /** Lowest to highest. */
 export const QUALIFICATIONS = ["Class 10", "Class 12", "ITI", "Diploma", "Graduate", "Postgraduate"] as const;
 
+export const COURSE_LEVELS = ["Beginner", "Intermediate", "Advanced"] as const;
+
+export const REGISTRATION_TYPES: Record<string, string> = {
+  gstin: "GSTIN",
+  cin: "CIN (company identification number)",
+  udyam: "Udyam (MSME) number",
+  other: "Other registration number",
+};
+
+export const COMPANY_DOCUMENTS: Record<string, string> = {
+  incorporation: "Certificate of incorporation",
+  gst_certificate: "GST registration certificate",
+  udyam_certificate: "Udyam registration certificate",
+  company_pan: "Company PAN card",
+  authorisation_letter: "Letter authorising the contact person",
+  other: "Other legal document",
+};
+
 export const PROOF_TYPES: Record<string, string> = {
   offer_letter: "Offer letter",
   salary_slip: "Salary slip",

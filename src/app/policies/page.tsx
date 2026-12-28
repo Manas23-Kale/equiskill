@@ -41,11 +41,17 @@ export default function PoliciesPage() {
               see. They stay until you save, replace or discard them.
             </li>
             <li>
-              When you apply for a job, that employer sees your name, location, skills, summary and message. Your email and phone are
+              When you apply for a job, that employer sees your name, location, skills, summary, message, and match and readiness scores. Your email and phone are
               included only if you tick the box. Withdrawing hides the application from the employer and erases the message.
             </li>
             <li>Certificates are visible to you only. If you agree, employers you apply to see their names and issuers, never the files.</li>
             <li>When you attach proof, its name and type are saved. The file is saved only if the page says so. You and the reviewers can open it. Employers cannot.</li>
+            <li>
+              Match and readiness scores are worked out by fixed rules from what you entered. The rules are shown wherever a score is. If you
+              turn on job alerts, they are used to tell you about new jobs in your portal.
+            </li>
+            <li>A company&apos;s registration number and legal documents can be seen only by that company and the reviewers.</li>
+            <li>Courses open on the employer&apos;s own website, which has its own privacy rules.</li>
             {demo && <li>Please do not enter real personal documents or details.</li>}
           </ul>
         </Section>

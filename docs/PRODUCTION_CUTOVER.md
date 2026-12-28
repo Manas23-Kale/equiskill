@@ -29,6 +29,7 @@ Take a backup, then run these in the Supabase SQL Editor. Each is safe to run ag
 2. `supabase/phase6_hardening.sql`: rate limits
 3. `supabase/phase6_proof_bucket.sql`: the private `proof-documents` bucket. The last result must show `public = false`
 4. `supabase/phase7_applications.sql`: login PINs, job applications and certificates
+5. `supabase/phase8_employer.sql`: job alerts, match scores, courses and company verification
 
 **Create a real reviewer.** Demo reviewers stop working at cutover, and reviewers cannot register themselves. Use the
 reviewer's own mobile number, because the OTP goes there. They set their PIN with "Forgot your PIN, or never set one?" on the login page:
@@ -87,7 +88,20 @@ vercel --prod
 - [ ] Delete old deployments in Vercel, or turn on Deployment Protection for them
 - [ ] Do not use Instant Rollback to a deployment made before the cutover
 
-### 3d. Remove sample records (optional, permanent)
+### 3d. Check companies approved during the demo
+
+Anyone could log in as `DEMO-ADMIN`, so approvals it made cannot be trusted. This sends them back to the queue. The script in 3e does the same.
+
+```sql
+with sent_back as (
+  update public.company_verifications v set status = 'pending', decided_at = null, decided_by = null, updated_at = now()
+  from public.profiles r where r.id = v.decided_by and r.sidh_id like 'DEMO-%' and v.status = 'verified'
+  returning v.company_id
+)
+update public.companies set verified = false where id in (select company_id from sent_back);
+```
+
+### 3e. Remove sample records (optional, permanent)
 
 `supabase/cutover_remove_demo_data.sql` deletes the `DEMO-` people and seeded companies. Otherwise sample records stay in the
 charts and in candidate search. Do not run `scripts/seed.ts` against this database again.
@@ -115,6 +129,8 @@ Then, by hand:
 - [ ] The reviewer sets a PIN by SMS, logs out, then logs in with the PIN and an OTP
 - [ ] Register a test candidate on your own phone, log in, and turn on follow-up calls under Skills and certificates
 - [ ] Attach a PDF. The candidate and the reviewer can both open it
+- [ ] Register a test employer, log in and upload a document. The reviewer opens it and approves the company
+- [ ] The employer publishes a job. A candidate with job alerts on sees the alert
 - [ ] The candidate applies for a job. The employer sees the alert, and the candidate sees the status change
 - [ ] Place one follow-up call to your phone. The call log moves from Queued to Completed
 - [ ] Call the secondary number. The message does not mention training or work

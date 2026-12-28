@@ -60,6 +60,7 @@ async function Applications() {
                   <th scope="row">
                     {job.title}
                     <span className="block text-xs font-normal">{job.company.name}</span>
+                    {job.status !== "open" && <span className="block text-xs font-normal">Closed to new applications</span>}
                   </th>
                   <td>{job.district}, {STATES[job.state] ?? job.state}</td>
                   <td className="font-semibold">{APPLICATION_LABELS[status]}</td>

@@ -1,5 +1,6 @@
 import Form from "next/form";
 import Link from "next/link";
+import { CourseLink } from "@/components/CourseLink";
 import { FilterSelect } from "@/components/FilterSelect";
 import { StatusChart } from "@/components/StatusChart";
 import { Notice, Section, TableScroll } from "@/components/ui";
@@ -54,12 +55,15 @@ export async function SkillInsights({ sector }: { sector: string | null }) {
                       <td>{row.demand_pct}%</td>
                       <td>{row.supply_pct}%</td>
                       <td>
+                        {row.courses.slice(0, 3).map((course) => (
+                          <span key={course.id} className="block">{course.title}: <CourseLink url={course.url} title={course.title} /></span>
+                        ))}
                         {row.open_programs > 0 ? (
                           <Link href={`/jobs?sector=${encodeURIComponent(row.sector)}`} className="link">
                             View open programs ({formatNumber(row.open_programs)})
                           </Link>
                         ) : (
-                          "New course needed: no open program teaches this"
+                          row.courses.length === 0 && "New course needed: nothing open teaches this"
                         )}
                       </td>
                     </tr>

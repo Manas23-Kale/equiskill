@@ -1,5 +1,6 @@
 import "server-only";
-import { assertOk } from "@/lib/database";
+import { getOpenCourses, type PublicCourse } from "@/lib/courses";
+import { assertOk, loadOrSetup } from "@/lib/database";
 import type { VerificationStage } from "@/lib/outcomes";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 
@@ -33,14 +34,49 @@ export interface SkillGap {
   supply_pct: number;
   gap: number;
   open_programs: number;
+  courses: PublicCourse[];
 }
 
 export async function getSkillInsights(sector: string | null) {
-  const [demand, gaps] = await Promise.all([
+  const [demand, gaps, teaching] = await Promise.all([
     supabaseAdmin.rpc("sector_demand"),
     supabaseAdmin.rpc("skill_gaps", { p_sector: sector }),
+    coursesBySkill(),
   ]);
   assertOk(demand.error, "sector demand");
   assertOk(gaps.error, "skill gaps");
-  return { demand: demand.data as SectorDemand[], gaps: gaps.data as SkillGap[] };
+  return { demand: demand.data as SectorDemand[], gaps: (gaps.data as SkillGap[]).map((row) => ({ ...row, courses: teaching(row.skill) })) };
+}
+
+/** Finds the published courses that teach a skill. Finds none until the Phase 8 migration is run. */
+async function coursesBySkill(): Promise<(skill: string) => PublicCourse[]> {
+  const { data } = await loadOrSetup(getOpenCourses);
+  return (skill) => (data ?? []).filter((course) => course.skills.some((taught) => taught.toLowerCase() === skill.toLowerCase()));
+}
+
+interface InsightTotals {
+  staff: number;
+  staff_with_skills: number;
+  /** Null when fewer than 5 people have saved skills. */
+  workforce: { skill: string; people: number }[] | null;
+  open_jobs: number;
+  /** "having" is null when fewer than 5 candidates in the sector have saved skills. */
+  needs: { skill: string; jobs: number; people: number; having: number | null }[];
+  applications: Record<string, number>;
+}
+
+/** Totals for one company, with how far its open jobs ask for skills that candidates lack. */
+export async function getEmployerInsights(companyId: string) {
+  const [{ data, error }, teaching] = await Promise.all([
+    supabaseAdmin.rpc("employer_insights", { p_company_id: companyId }),
+    coursesBySkill(),
+  ]);
+  assertOk(error, "employer insights");
+  const totals = data as InsightTotals;
+  const needs = totals.needs.map((need) => {
+    const demand = Math.round((need.jobs / totals.open_jobs) * 100);
+    const supply = need.having === null ? null : Math.round((need.having / need.people) * 100);
+    return { skill: need.skill, jobs: need.jobs, demand, supply, gap: supply === null ? null : demand - supply, courses: teaching(need.skill) };
+  });
+  return { ...totals, needs: needs.sort((a, b) => (b.gap ?? -101) - (a.gap ?? -101)) };
 }

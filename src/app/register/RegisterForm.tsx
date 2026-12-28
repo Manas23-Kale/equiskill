@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ConsentChoices } from "@/components/ConsentChoices";
-import { SelectField, TextField } from "@/components/fields";
+import { RegistrationFields, SelectField, TextField } from "@/components/fields";
 import { Notice } from "@/components/ui";
 import { sendJson } from "@/lib/api";
 import { EMPLOYMENT_LABELS, GRADUATE_LABELS, QUALIFICATIONS, SECTORS, STATES } from "@/lib/reference";
@@ -16,7 +16,7 @@ const PIN = { type: "password", inputMode: "numeric", autoComplete: "new-passwor
 
 export function RegisterForm({ initialRole, demo }: { initialRole: Role; demo: boolean }) {
   const [role, setRole] = useState<Role>(initialRole);
-  const [consents, setConsents] = useState({ visible_to_employers: false, share_contact: false, share_certificates: false, consent_followup: false });
+  const [consents, setConsents] = useState({ visible_to_employers: false, share_contact: false, share_certificates: false, job_alerts: false, consent_followup: false });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loginId, setLoginId] = useState<string | null>(null);
@@ -51,10 +51,10 @@ export function RegisterForm({ initialRole, demo }: { initialRole: Role; demo: b
       <div className="max-w-2xl space-y-4 border-2 border-link p-5">
         <h2 ref={done} tabIndex={-1} className="text-lg font-bold outline-none">You are registered</h2>
         <p>Your registration ID is <strong>{loginId}</strong>. Keep a note of it. You can log in with this ID or your mobile number, and the PIN you chose.</p>
-        <Notice tone="warn" title="Unverified account">
+        <Notice tone="warn" title={role === "employer" ? "Pending verification" : "Unverified account"}>
           <p>
             {role === "employer"
-              ? "Your listings stay hidden and you cannot search for candidates until a reviewer verifies your company."
+              ? "Next, log in and upload your legal documents under Company verification. You can publish jobs and courses, and search for candidates, once a reviewer approves your company."
               : "Your record is marked as unverified until a reviewer checks it."}
           </p>
         </Notice>
@@ -84,6 +84,7 @@ export function RegisterForm({ initialRole, demo }: { initialRole: Role; demo: b
         <TextField label="Mobile number (+91)" name="primary_phone" autoComplete="tel-national" {...MOBILE} required />
         <TextField label="Secondary contact number (+91, optional)" name="secondary_phone" autoComplete="off" {...MOBILE} />
         {role === "employer" && <TextField label="Company name" name="company_name" autoComplete="organization" minLength={2} maxLength={120} required />}
+        {role === "employer" && <RegistrationFields />}
         <SelectField label="State or UT" name="state" options={Object.entries(STATES)} required />
         <TextField label="District" name="district" minLength={2} maxLength={60} required />
         <SelectField label="Sector" name="sector" options={same(SECTORS)} required />
@@ -114,7 +115,7 @@ export function RegisterForm({ initialRole, demo }: { initialRole: Role; demo: b
         ) : (
           <p className="text-sm">
             Employers cannot find you and we will not call you unless you agree. You can choose this after you log in, under Skills and
-            sharing.
+            certificates.
           </p>
         ))}
 

@@ -94,7 +94,7 @@ export function JobDialog({ job, viewer, onClose }: { job: Job; viewer: Viewer; 
             </label>
             {viewer.phoneProblem && <p className="text-sm">{viewer.phoneProblem}</p>}
             <p className="text-sm text-muted">
-              The employer will see your name, location, saved skills, summary and this message. Contact details in the message are removed.
+              The employer will see your name, location, saved skills, summary, match and readiness scores, and this message. Contact details in the message are removed.
             </p>
             {error && <div role="alert"><Notice tone="bad"><p>{error}</p></Notice></div>}
             <button type="submit" className="btn-accent" disabled={busy}>{busy ? "Please wait" : "Submit application"}</button>

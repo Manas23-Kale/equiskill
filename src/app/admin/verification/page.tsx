@@ -8,6 +8,7 @@ import { loadOrSetup } from "@/lib/database";
 import { formatDate } from "@/lib/format";
 import { STAGE_NOTE } from "@/lib/outcomes";
 import { PROOF_TYPES } from "@/lib/reference";
+import { CompanyQueue } from "./CompanyQueue";
 import { StorageSetup } from "./StorageSetup";
 import { getProofQueue, getUnverifiedAccounts } from "@/lib/reviewData";
 
@@ -16,7 +17,7 @@ export const metadata: Metadata = { title: "Verification" };
 export default function VerificationPage() {
   return (
     <>
-      <PageHeading title="Verification" tag={<PortalTag number="03" />}>Check new registrations and proof of employment.</PageHeading>
+      <PageHeading title="Verification" tag={<PortalTag number="03" />}>Check employers, new registrations and proof of employment.</PageHeading>
       <SectionTabs portal="admin" current="/admin/verification" />
       <Suspense fallback={<Loading label="Loading records to check" />}>
         <Queues />
@@ -26,7 +27,7 @@ export default function VerificationPage() {
 }
 
 async function Queues() {
-  await requirePortalSession("admin");
+  const session = await requirePortalSession("admin");
   const { data, setup } = await loadOrSetup(() => Promise.all([getUnverifiedAccounts(), getProofQueue()]));
   if (setup !== null) return <Notice tone="warn" title={setup} />;
   const [accounts, proofs] = data;
@@ -34,8 +35,8 @@ async function Queues() {
   return (
     <>
       <StorageSetup />
-      <Section title="New registrations">
-        <p className="mb-2 text-sm">Verifying an employer also verifies its company. It can then publish listings and search for candidates.</p>
+      <CompanyQueue reviewerId={session.sidh_id} />
+      <Section title="New candidate registrations">
         {accounts.length === 0 ? (
           <Notice title="No registrations are waiting." />
         ) : (
@@ -45,7 +46,6 @@ async function Queues() {
               <thead>
                 <tr>
                   <th scope="col">Name</th>
-                  <th scope="col">Role</th>
                   <th scope="col">Contact</th>
                   <th scope="col">Phone checked by SMS</th>
                   <th scope="col">Registered</th>
@@ -59,10 +59,6 @@ async function Queues() {
                       {account.full_name}
                       <span className="block text-xs font-normal">{account.sidh_id}</span>
                     </th>
-                    <td>
-                      {account.role === "employer" ? "Employer" : "Candidate"}
-                      {account.company && <span className="block text-xs text-muted">{account.company.name}</span>}
-                    </td>
                     <td>
                       {account.primary_phone}
                       <span className="block">{account.email}</span>

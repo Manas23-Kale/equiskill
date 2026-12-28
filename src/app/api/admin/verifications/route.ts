@@ -22,14 +22,12 @@ export async function POST(request: Request) {
         .update({ verification_status: "verified" })
         .eq("id", body.id)
         .eq("registration_source", "self_registered")
-        .select("role, company_id")
+        // Employers are approved with their documents, in api/admin/companies.
+        .eq("role", "candidate")
+        .select("id")
         .maybeSingle();
       assertOk(error, "verify account");
       if (!data) return Response.json({ error: "This registration was not found." }, { status: 404 });
-      if (data.role === "employer" && data.company_id) {
-        const company = await supabaseAdmin.from("companies").update({ verified: true }).eq("id", data.company_id);
-        assertOk(company.error, "verify company");
-      }
       return Response.json({ success: true });
     }
 

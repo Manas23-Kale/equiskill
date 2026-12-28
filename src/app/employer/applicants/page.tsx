@@ -3,6 +3,7 @@ import Form from "next/form";
 import { Suspense } from "react";
 import { ActionButton } from "@/components/ActionButton";
 import { FilterSelect } from "@/components/FilterSelect";
+import { MatchNote, MatchScore, ReadinessTag } from "@/components/MatchScore";
 import { SectionTabs } from "@/components/SectionTabs";
 import { Loading, Notice, PageHeading, PortalTag, TableScroll } from "@/components/ui";
 import { getApplicants, type Applicant } from "@/lib/applications";
@@ -55,13 +56,16 @@ async function Applicants({ searchParams }: Pick<PageProps<"/employer/applicants
       {data.length === 0 ? (
         <Notice title={status ? "No applications have this status." : "Nobody has applied yet."} />
       ) : (
+        <>
+        <MatchNote />
         <TableScroll label="Applicants">
-          <table className="data-table min-w-260">
+          <table className="data-table min-w-300">
             <caption>{data.length === 100 ? "The latest 100 applications" : "Applications, newest first"}</caption>
             <thead>
               <tr>
                 <th scope="col">Applicant</th>
                 <th scope="col">Applied for</th>
+                <th scope="col">Match</th>
                 <th scope="col">Skills and background</th>
                 <th scope="col">Contact</th>
                 <th scope="col">Status</th>
@@ -73,15 +77,14 @@ async function Applicants({ searchParams }: Pick<PageProps<"/employer/applicants
             </tbody>
           </table>
         </TableScroll>
+        </>
       )}
     </>
   );
 }
 
 function ApplicantRow({ row }: { row: Applicant }) {
-  const { job, details, contact, certificates } = row;
-  const owned = new Set(details?.skills.map((skill) => skill.toLowerCase()));
-  const matched = job.required_skills.filter((skill) => owned.has(skill.toLowerCase())).length;
+  const { job, match, details, contact, certificates } = row;
   return (
     <tr>
       <th scope="row">
@@ -89,15 +92,17 @@ function ApplicantRow({ row }: { row: Applicant }) {
         <span className="block text-xs font-normal">
           {row.location.district ?? "District not given"}, {STATES[row.location.state ?? ""] ?? "state not given"}
         </span>
+        {match && <ReadinessTag score={match.readiness} />}
         {row.unverified && <span className="block text-xs text-warn">Unverified account</span>}
       </th>
       <td>
         {job.title}
+        {job.status !== "open" && <span className="block text-xs">Closed to new applications</span>}
         <span className="block text-xs text-muted">{formatDateTime(row.created_at)}</span>
         {row.message && <span className="mt-1 block text-xs break-words">Message: {row.message}</span>}
       </td>
+      <td>{match ? <MatchScore match={match} /> : "Not available"}</td>
       <td>
-        {job.required_skills.length > 0 && <span className="block font-semibold">Has {matched} of {job.required_skills.length} skills listed</span>}
         {details?.skills.join(", ") || "No skills saved"}
         <span className="block text-xs text-muted">{details?.qualification ?? "Qualification not given"}</span>
         {details?.summary && <span className="block text-xs break-words">{details.summary}</span>}
@@ -112,7 +117,7 @@ function ApplicantRow({ row }: { row: Applicant }) {
             <span className="block">{contact.phone}</span>
           </>
         ) : (
-          "Not shared"
+          <span className="whitespace-nowrap">Not shared</span>
         )}
       </td>
       <td className="font-semibold">{row.status === "applied" ? "New" : APPLICATION_LABELS[row.status]}</td>

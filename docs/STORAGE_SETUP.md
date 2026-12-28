@@ -1,7 +1,8 @@
 # File storage setup
 
-Proof documents and certificates are kept in one **private** Supabase Storage bucket. Until it is set up, candidates can still
+Proof documents, certificates and companies' legal documents are kept in one **private** Supabase Storage bucket. Until it is set up, candidates can still
 record a document, but only its name and type are saved.
+Employers cannot upload legal documents without it, so **no new employer can be approved**.
 
 ## Steps
 
@@ -13,7 +14,7 @@ record a document, but only its name and type are saved.
    - On Vercel: `vercel env add PROOF_STORAGE_BUCKET production`, then `vercel --prod`.
 3. **Check it.** Log in as a reviewer and open Verification. It should say "File storage is ready".
 
-Certificates also need `supabase/phase7_applications.sql`, which adds their table.
+Certificates also need `supabase/phase7_applications.sql`, and legal documents need `supabase/phase8_employer.sql`.
 
 ## How it works
 
@@ -22,7 +23,7 @@ Certificates also need `supabase/phase7_applications.sql`, which adds their tabl
 | Upload | The server checks the login, that the bucket is private, the size (4 MB) and the file's real type (PDF, PNG or JPG) |
 | Storing | The file gets a random name. The person's own file name is kept only in the database |
 | Opening | The server checks who is asking, then gives a signed link that works for 60 seconds |
-| Who can open | Proof: the candidate and reviewers. Certificates: the candidate only |
+| Who can open | Proof: the candidate and reviewers. Certificates: the candidate only. Legal documents: that company and reviewers. The shared demo reviewer can open only legal documents uploaded in demo mode |
 | Deleting | Deleting a certificate also deletes its file |
 
 No storage policies are needed. Without one, the public key can neither read nor write these files.

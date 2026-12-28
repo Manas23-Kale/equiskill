@@ -1,5 +1,6 @@
 import "server-only";
-import { isMissingSchema } from "@/lib/database";
+import { getOpenCourses } from "@/lib/courses";
+import { isMissingSchema, loadOrSetup } from "@/lib/database";
 import { supabaseClient } from "@/lib/supabaseClient";
 
 export interface Job {
@@ -18,6 +19,7 @@ export interface Job {
 }
 
 export interface JobFilters {
+  ids?: string[];
   search?: string;
   district?: string;
   state?: string;
@@ -34,6 +36,7 @@ export async function findJobs(filters: JobFilters, from: number, count: number)
   // RLS enforces the open and verified rules too; stating them keeps the query clear.
   function load(columns: string, hasTypes: boolean) {
     let query = supabaseClient.from("jobs").select(columns).eq("status", "open").eq("company.verified", true);
+    if (filters.ids) query = query.in("id", filters.ids);
     if (filters.search) query = query.ilike("title", `%${plain(filters.search)}%`);
     if (filters.district) query = query.ilike("district", `%${plain(filters.district)}%`);
     if (filters.state) query = query.eq("state", filters.state);
@@ -68,10 +71,16 @@ export async function getSkillGaps(sector: string, skills: string[]) {
   const rows = [...demand.values()].sort((a, b) => b.jobs - a.jobs || a.skill.localeCompare(b.skill));
 
   const missing = new Set(rows.filter((row) => !row.owned).map((row) => row.skill.toLowerCase()));
-  const courses = listings
-    .filter((job) => job.listing_type === "program")
-    .map((job) => ({ job, teaches: (job.required_skills ?? []).filter((skill) => missing.has(skill.trim().toLowerCase())) }))
+  const { data: external } = await loadOrSetup(getOpenCourses);
+  const teachesMissing = (skills: string[]) => skills.filter((skill) => missing.has(skill.trim().toLowerCase()));
+  const courses = (external ?? [])
+    .map((course) => ({ course, teaches: teachesMissing(course.skills) }))
     .filter(({ teaches }) => teaches.length > 0)
     .sort((a, b) => b.teaches.length - a.teaches.length);
-  return { jobCount: jobs.length, rows, courses };
+  const programs = listings
+    .filter((job) => job.listing_type === "program")
+    .map((job) => ({ job, teaches: teachesMissing(job.required_skills ?? []) }))
+    .filter(({ teaches }) => teaches.length > 0)
+    .sort((a, b) => b.teaches.length - a.teaches.length);
+  return { jobCount: jobs.length, rows, programs, courses };
 }

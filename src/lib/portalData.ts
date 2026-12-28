@@ -66,6 +66,7 @@ export interface CandidateProfile {
   share_contact: boolean;
   consent_followup: boolean;
   share_certificates: boolean;
+  job_alerts?: boolean;
   /** Read from a resume and not confirmed yet. */
   resume_draft: Pick<CandidateProfile, "qualification" | "experience_years" | "summary" | "skills"> | null;
 }
@@ -74,7 +75,7 @@ export interface CandidateProfile {
 export async function getCandidateProfile(profileId: string): Promise<CandidateProfile | null> {
   const { data, error } = await supabaseAdmin
     .from("candidate_profiles")
-    // All columns, because the two newest are missing until the Phase 7 migration is run.
+    // All columns, because the newest are missing until the Phase 7 and 8 migrations are run.
     .select("*")
     .eq("profile_id", profileId)
     .maybeSingle();
@@ -226,38 +227,4 @@ export async function getHires(companyId: string) {
   if (error) throw new Error(`hires: ${error.message}`);
   const stages = await getStages(data.map((row) => row.id));
   return data.map((row) => ({ ...row, stage: stages.get(row.id) ?? ("Self-Reported" as const) }));
-}
-
-export const SEARCH_PAGE_SIZE = 20;
-
-export interface CandidateMatch {
-  profile_id: string;
-  full_name: string;
-  state: string;
-  district: string;
-  sector: string;
-  employment_status: string;
-  qualification: string | null;
-  experience_years: number | null;
-  summary: string | null;
-  skills: string[];
-  matched_skills: number;
-  required_skills: number;
-  unverified: boolean;
-  email: string | null;
-  primary_phone: string | null;
-  total: number;
-}
-
-/** The database returns only candidates who agreed to be visible, and hides contacts that are not shared. */
-export async function searchCandidates(filters: { skills: string[]; state: string | null; sector: string | null; page: number }) {
-  const { data, error } = await supabaseAdmin.rpc("search_candidates", {
-    p_skills: filters.skills,
-    p_state: filters.state,
-    p_sector: filters.sector,
-    p_limit: SEARCH_PAGE_SIZE,
-    p_offset: (filters.page - 1) * SEARCH_PAGE_SIZE,
-  });
-  assertOk(error, "candidate search");
-  return data as CandidateMatch[];
 }

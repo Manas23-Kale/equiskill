@@ -6,6 +6,19 @@
 
 begin;
 
+-- Companies approved by the shared demo reviewer go back to the queue for a real one.
+do $$
+begin
+  if to_regclass('public.company_verifications') is not null then
+    update public.companies c set verified = false
+    from public.company_verifications v join public.profiles r on r.id = v.decided_by
+    where v.company_id = c.id and v.status = 'verified' and r.sidh_id like 'DEMO-%';
+    update public.company_verifications v set status = 'pending', decided_at = null, updated_at = now()
+    from public.profiles r where r.id = v.decided_by and v.status = 'verified' and r.sidh_id like 'DEMO-%';
+  end if;
+end;
+$$;
+
 delete from public.otp_verifications where sidh_id like 'DEMO-%';
 
 -- Also removes their outcomes, skills, consent, proof records and call logs.

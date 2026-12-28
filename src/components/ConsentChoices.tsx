@@ -5,6 +5,7 @@ export interface Consents {
   share_contact: boolean;
   consent_followup: boolean;
   share_certificates: boolean;
+  job_alerts: boolean;
 }
 
 /**
@@ -15,16 +16,17 @@ export function ConsentChoices(props: {
   value: Consents;
   onChange: (value: Consents) => void;
   phoneProblem?: string;
-  withCertificates?: boolean;
+  inPortal?: boolean;
 }) {
-  const { value, onChange, phoneProblem, withCertificates } = props;
+  const { value, onChange, phoneProblem, inPortal } = props;
   const choices: { key: keyof Consents; label: string; disabled?: boolean }[] = [
-    { key: "visible_to_employers", label: "Verified employers may find me and see my name, location, skills and summary." },
+    { key: "visible_to_employers", label: "Verified employers may find me and see my name, location, skills, summary and readiness score." },
     { key: "share_contact", label: "Those employers may also see my email and mobile number.", disabled: !value.visible_to_employers || !!phoneProblem },
     { key: "consent_followup", label: "EquiSkill may call me about my training and employment, on either number I give.", disabled: !!phoneProblem },
   ];
-  if (withCertificates) {
-    choices.splice(2, 0, {
+  if (inPortal) {
+    choices.unshift({ key: "job_alerts", label: "Tell me in my portal when a new job suits my skills." });
+    choices.splice(3, 0, {
       key: "share_certificates",
       label: "Employers I apply to may see the names and issuers of my certificates, but not the files.",
     });

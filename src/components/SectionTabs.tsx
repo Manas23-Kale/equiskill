@@ -4,6 +4,7 @@ const SECTIONS = {
   candidate: [
     ["/candidate", "My record"],
     ["/candidate/jobs", "Find jobs"],
+    ["/candidate/matches", "Job alerts and matches"],
     ["/candidate/applications", "My applications"],
     ["/candidate/profile", "Skills and certificates"],
     ["/candidate/skills", "Skill gaps and courses"],
@@ -12,7 +13,9 @@ const SECTIONS = {
     ["/employer", "Company and hires"],
     ["/employer/applicants", "Applicants"],
     ["/employer/candidates", "Find candidates"],
-    ["/employer/insights", "Skill demand"],
+    ["/employer/courses", "Courses"],
+    ["/employer/insights", "Reports and skill insights"],
+    ["/employer/verification", "Company verification"],
   ],
   admin: [
     ["/admin", "Monitoring"],

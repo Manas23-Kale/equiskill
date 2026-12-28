@@ -1,9 +1,10 @@
 import type { NextRequest } from "next/server";
+import { isUuid } from "@/lib/input";
 import { findJobs } from "@/lib/jobs";
 
 const PAGE_SIZE = 50;
 
-/** Public. Optional filters: search (title), state, district, sector, type (job or program), page. */
+/** Public. Optional filters: search (title), state, district, sector, type (job or program), id, page. */
 export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
   const text = (name: string) => params.get(name)?.trim() || undefined;
@@ -16,8 +17,11 @@ export async function GET(request: NextRequest) {
     return Response.json({ error: "type must be job or program" }, { status: 400 });
   }
 
+  const id = text("id");
+  if (id && !isUuid(id)) return Response.json({ error: "id is not valid" }, { status: 400 });
+
   try {
-    const filters = { search: text("search"), district: text("district"), state: text("state")?.toUpperCase(), sector: text("sector"), type };
+    const filters = { ids: id ? [id] : undefined, search: text("search"), district: text("district"), state: text("state")?.toUpperCase(), sector: text("sector"), type };
     // One extra row shows whether another page exists.
     const jobs = await findJobs(filters, (page - 1) * PAGE_SIZE, PAGE_SIZE + 1);
     return Response.json({ jobs: jobs.slice(0, PAGE_SIZE), page, has_more: jobs.length > PAGE_SIZE });

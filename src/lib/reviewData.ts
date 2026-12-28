@@ -35,18 +35,18 @@ interface AccountRow {
   id: string;
   sidh_id: string;
   full_name: string;
-  role: string;
   email: string;
   primary_phone: string | null;
   phone_verified_at: string | null;
   created_at: string;
-  company: { name: string } | null;
 }
 
+/** Candidates only. Employers are reviewed with their documents: see getCompanyQueue. */
 export async function getUnverifiedAccounts() {
   const { data, error } = await supabaseAdmin
     .from("profiles")
-    .select("id, sidh_id, full_name, role, email, primary_phone, phone_verified_at, created_at, company:companies(name)")
+    .select("id, sidh_id, full_name, email, primary_phone, phone_verified_at, created_at")
+    .eq("role", "candidate")
     .eq("registration_source", "self_registered")
     .eq("verification_status", "unverified")
     .order("created_at")

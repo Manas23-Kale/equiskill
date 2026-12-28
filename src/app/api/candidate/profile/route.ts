@@ -22,7 +22,7 @@ export async function PUT(request: Request) {
     if ((shareContact || followup) && !(await phoneIsProven(session.profile_id))) {
       return Response.json({ error: PROVE_PHONE_FIRST }, { status: 409 });
     }
-    const { error } = await supabaseAdmin.rpc("save_candidate_details", {
+    const { error } = await supabaseAdmin.rpc("save_candidate_choices", {
       p_profile_id: session.profile_id,
       p: {
         ...details,
@@ -30,6 +30,7 @@ export async function PUT(request: Request) {
         share_contact: shareContact,
         share_certificates: body.share_certificates === true,
         consent_followup: followup,
+        job_alerts: body.job_alerts === true,
       },
     });
     assertOk(error, "save profile");
@@ -39,7 +40,7 @@ export async function PUT(request: Request) {
   }
 }
 
-/** Deletes the saved details and any resume draft, and stops sharing with employers. Call consent is kept. */
+/** Deletes the saved details and any resume draft, and stops sharing and job alerts. Call consent is kept. */
 export async function DELETE() {
   const denied = await denyUnlessRole("candidate");
   if (denied) return denied;
@@ -48,7 +49,7 @@ export async function DELETE() {
 
   try {
     const saved = await getCandidateProfile(session.profile_id);
-    const { error } = await supabaseAdmin.rpc("save_candidate_details", {
+    const { error } = await supabaseAdmin.rpc("save_candidate_choices", {
       p_profile_id: session.profile_id,
       p: {
         qualification: null,
@@ -58,6 +59,7 @@ export async function DELETE() {
         visible_to_employers: false,
         share_contact: false,
         share_certificates: false,
+        job_alerts: false,
         consent_followup: saved?.consent_followup ?? false,
       },
     });

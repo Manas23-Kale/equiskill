@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { ActionButton } from "@/components/ActionButton";
 import { SectionTabs } from "@/components/SectionTabs";
@@ -46,7 +47,7 @@ async function EmployerOverview() {
             ["Company", company.name],
             ["Sector", company.sector],
             ["Location", location(company)],
-            ["Registration", company.verified ? "Verified" : "Not verified: jobs are hidden from the public list"],
+            ["Registration", company.verified ? "Verified" : "Not verified"],
           ]}
         />
         <FactTable
@@ -116,7 +117,16 @@ async function EmployerOverview() {
       </Section>
 
       <Section title="Jobs and skilling programs">
-        <CreateListing company={company} />
+        {company.verified ? (
+          <CreateListing company={company} />
+        ) : (
+          <div className="mb-4">
+            <Notice tone="warn" title="You can publish jobs and programs once your company is verified.">
+              <p><Link href="/employer/verification" className="link">Go to company verification</Link></p>
+            </Notice>
+          </div>
+        )}
+        <p className="mb-2 text-sm text-muted">Closing a listing stops new applications. People who already applied stay in Applicants.</p>
         {jobs.length === 0 ? (
           <Notice title="No jobs are listed for this company." />
         ) : (
@@ -131,6 +141,7 @@ async function EmployerOverview() {
                   <th scope="col">Location</th>
                   <th scope="col">Monthly pay or stipend</th>
                   <th scope="col">Status</th>
+                  <th scope="col">Action</th>
                 </tr>
               </thead>
               <tbody>
@@ -142,6 +153,20 @@ async function EmployerOverview() {
                     <td>{location(job)}</td>
                     <td>{formatSalaryRange(job.min_salary, job.max_salary)}</td>
                     <td>{JOB_STATUS_LABELS[job.status] ?? job.status}</td>
+                    <td>
+                      {job.status === "open" || company.verified ? (
+                        <ActionButton
+                          key={job.status}
+                          url={`/api/employer/jobs/${job.id}`}
+                          method="PATCH"
+                          payload={{ status: job.status === "open" ? "closed" : "open" }}
+                          label={`${job.status === "open" ? "Close" : "Reopen"} ${job.listing_type === "program" ? "program" : "job"}`}
+                          describe={job.title}
+                        />
+                      ) : (
+                        "Available once verified"
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>
