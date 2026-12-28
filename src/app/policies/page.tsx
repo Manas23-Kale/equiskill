@@ -51,7 +51,14 @@ export default function PoliciesPage() {
               turn on job alerts, they are used to tell you about new jobs in your portal.
             </li>
             <li>A company&apos;s registration number and legal documents can be seen only by that company and the reviewers.</li>
-            <li>Courses open on the employer&apos;s own website, which has its own privacy rules.</li>
+            <li>
+              Courses open on the employer&apos;s own website, which has its own privacy rules. When a logged-in candidate opens one, the
+              course and the day are saved, to count interest. Employers are not told who opened it.
+            </li>
+            <li>
+              Reviewers&apos; reports use totals from everyone&apos;s records, without names or contact details. Figures about fewer than 5 people
+              are hidden.
+            </li>
             {demo && <li>Please do not enter real personal documents or details.</li>}
           </ul>
         </Section>

@@ -19,6 +19,7 @@ const SECTIONS = {
   ],
   admin: [
     ["/admin", "Monitoring"],
+    ["/admin/analytics", "Analytics and reports"],
     ["/admin/verification", "Verification"],
     ["/admin/operations", "Follow-up calls"],
     ["/admin/announcements", "Announcements"],

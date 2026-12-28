@@ -30,6 +30,9 @@ Take a backup, then run these in the Supabase SQL Editor. Each is safe to run ag
 3. `supabase/phase6_proof_bucket.sql`: the private `proof-documents` bucket. The last result must show `public = false`
 4. `supabase/phase7_applications.sql`: login PINs, job applications and certificates
 5. `supabase/phase8_employer.sql`: job alerts, match scores, courses and company verification
+6. `supabase/phase9_analytics.sql`: reviewer analytics, recommendations and PDF reports
+
+`phase5_demo_data.sql` and `phase9_demo_data.sql` are optional sample data for the demo. Do not run them for real use.
 
 **Create a real reviewer.** Demo reviewers stop working at cutover, and reviewers cannot register themselves. Use the
 reviewer's own mobile number, because the OTP goes there. They set their PIN with "Forgot your PIN, or never set one?" on the login page:
@@ -132,6 +135,7 @@ Then, by hand:
 - [ ] Register a test employer, log in and upload a document. The reviewer opens it and approves the company
 - [ ] The employer publishes a job. A candidate with job alerts on sees the alert
 - [ ] The candidate applies for a job. The employer sees the alert, and the candidate sees the status change
+- [ ] The reviewer opens Analytics and reports, chooses a state and downloads a PDF
 - [ ] Place one follow-up call to your phone. The call log moves from Queued to Completed
 - [ ] Call the secondary number. The message does not mention training or work
 
@@ -146,6 +150,7 @@ Then, by hand:
 | Accepted, but no SMS arrives | The text or sender does not match DLT. See the message log in Twilio |
 | Calls stay at Queued | `APP_BASE_URL` is wrong, or the log shows "signature rejected". "Refresh call log" asks Twilio directly |
 | "File storage is not available" | See `docs/STORAGE_SETUP.md` |
+| "Analytics is not set up yet" | Run `supabase/phase9_analytics.sql` |
 | "[rate-limit] not active" in the logs | Run `supabase/phase6_hardening.sql` |
 
 ## Limits now in place
@@ -159,6 +164,7 @@ Then, by hand:
 | Applying for jobs | 30 an hour per candidate |
 | Registering | 40 an hour per network address; 100 an hour in total |
 | Live follow-up calls | 60 an hour |
+| PDF reports | 60 in 10 minutes per network address |
 
 ## Adding email OTPs later
 

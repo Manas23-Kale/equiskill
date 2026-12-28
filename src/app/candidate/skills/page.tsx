@@ -151,7 +151,7 @@ function CourseTable({ courses }: { courses: { course: PublicCourse; teaches: st
                 <td>{teaches.join(", ")}</td>
                 <td><ul className="list-disc pl-4 text-xs">{course.outcomes.map((outcome) => <li key={outcome}>{outcome}</li>)}</ul></td>
                 <td>{course.level}, {course.duration}</td>
-                <td><CourseLink url={course.url} title={course.title} /></td>
+                <td><CourseLink id={course.id} url={course.url} title={course.title} /></td>
               </tr>
             ))}
           </tbody>

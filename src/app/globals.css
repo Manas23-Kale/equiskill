@@ -15,6 +15,8 @@
   --link: #0b4aa2;
   --focus: #b45309;
   --chart: #1f5fbf;
+  --chart-2: #d1580f;
+  --chart-3: #0a9b7a;
   --good: #14602b;
   --warn: #7a4a00;
   --bad: #a11212;
@@ -34,6 +36,8 @@
   --link: #ffff00;
   --focus: #00ffff;
   --chart: #ffff00;
+  --chart-2: #00c8ff;
+  --chart-3: #ff7ad1;
   --good: #7dff9b;
   --warn: #ffd166;
   --bad: #ff9c9c;
