@@ -3,10 +3,14 @@ import Link from "next/link";
 const SECTIONS = {
   candidate: [
     ["/candidate", "My record"],
-    ["/candidate/profile", "Skills and sharing"],
+    ["/candidate/jobs", "Find jobs"],
+    ["/candidate/applications", "My applications"],
+    ["/candidate/profile", "Skills and certificates"],
+    ["/candidate/skills", "Skill gaps and courses"],
   ],
   employer: [
     ["/employer", "Company and hires"],
+    ["/employer/applicants", "Applicants"],
     ["/employer/candidates", "Find candidates"],
     ["/employer/insights", "Skill demand"],
   ],

@@ -3,20 +3,19 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-const LINKS = [
+const LINKS: [href: string, label: string][] = [
   ["/", "Home"],
   ["/jobs", "Jobs"],
-  ["/candidate", "Candidate"],
-  ["/employer", "Employer"],
-  ["/admin", "Reviewer"],
+  ["/about", "About and team"],
 ];
 
-export function NavLinks() {
+/** People see a link to their own portal only, once logged in. */
+export function NavLinks({ portal }: { portal?: [href: string, label: string] }) {
   const pathname = usePathname();
   return (
     <nav aria-label="Main" className="border-t border-on-navy/40">
       <ul className="mx-auto flex max-w-7xl flex-wrap px-2 sm:px-4">
-        {LINKS.map(([href, label]) => {
+        {[...LINKS, ...(portal ? [portal] : [])].map(([href, label]) => {
           const current = pathname === href || pathname.startsWith(`${href}/`);
           return (
             <li key={href}>

@@ -33,7 +33,18 @@ export default function PoliciesPage() {
               Verified employers can find a candidate only if that candidate turns this on. Email and phone are shared only
               if the candidate turns that on too. Both can be turned off at any time, and each change is recorded.
             </li>
-            <li>A resume is read in your browser. The file is not sent to us; only the details you save are.</li>
+            <li>
+              Your login PIN is stored only in a scrambled form that we cannot read. Never use a bank PIN here.
+            </li>
+            <li>
+              A resume is read in your browser and the file is not sent to us. The details found are kept as a draft that only you can
+              see. They stay until you save, replace or discard them.
+            </li>
+            <li>
+              When you apply for a job, that employer sees your name, location, skills, summary and message. Your email and phone are
+              included only if you tick the box. Withdrawing hides the application from the employer and erases the message.
+            </li>
+            <li>Certificates are visible to you only. If you agree, employers you apply to see their names and issuers, never the files.</li>
             <li>When you attach proof, its name and type are saved. The file is saved only if the page says so. You and the reviewers can open it. Employers cannot.</li>
             {demo && <li>Please do not enter real personal documents or details.</li>}
           </ul>

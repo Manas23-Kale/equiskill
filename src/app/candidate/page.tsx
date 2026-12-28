@@ -1,16 +1,18 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { AnnouncementBanner } from "@/components/AnnouncementBanner";
-import { JobsTable } from "@/components/JobsTable";
+import { ApplicationCounts } from "@/components/ApplicationCounts";
 import { SectionTabs } from "@/components/SectionTabs";
 import { FactTable, Loading, MilestoneTags, Notice, PageHeading, PortalTag, Section } from "@/components/ui";
 import { requirePortalSession } from "@/lib/auth";
+import { getMyApplications } from "@/lib/applications";
 import { loadOrSetup } from "@/lib/database";
 import { formatDate, formatInr } from "@/lib/format";
-import { getCandidateProfile, getCandidateRecord, getProofs, isUnverifiedAccount } from "@/lib/portalData";
+import { getCandidateRecord, getProofs, isUnverifiedAccount } from "@/lib/portalData";
 import { EMPLOYMENT_LABELS, FEEDBACK_LABELS, GRADUATE_LABELS, STATES } from "@/lib/reference";
+import { storageBucket } from "@/lib/proofStorage";
 import { ProofPanel } from "./ProofPanel";
-import { ReadinessPanel } from "./ReadinessPanel";
 
 export const metadata: Metadata = { title: "Candidate portal" };
 
@@ -20,7 +22,7 @@ export default function CandidatePage() {
       <Suspense fallback={null}>
         <AnnouncementBanner />
       </Suspense>
-      <PageHeading title="Candidate portal" tag={<PortalTag number="01" />}>Your training record, employment outcome and matching jobs.</PageHeading>
+      <PageHeading title="Candidate portal" tag={<PortalTag number="01" />}>Your training record, applications and employment outcome.</PageHeading>
       <SectionTabs portal="candidate" current="/candidate" />
       <Suspense fallback={<Loading label="Loading your record" />}>
         <CandidateRecord />
@@ -35,9 +37,9 @@ async function CandidateRecord() {
   if (!record) return <Notice tone="warn" title="Your profile was not found. Please log out and log in again." />;
 
   const { profile, outcome } = record;
-  const [unverified, saved, proof] = await Promise.all([
+  const [unverified, applications, proof] = await Promise.all([
     isUnverifiedAccount(session.profile_id),
-    loadOrSetup(() => getCandidateProfile(session.profile_id)),
+    loadOrSetup(() => getMyApplications(session.profile_id)),
     loadOrSetup(async () => (outcome ? getProofs(outcome.id) : null)),
   ]);
   const stateName = (code: string | null) => (code ? (STATES[code] ?? code) : "Not recorded");
@@ -51,7 +53,17 @@ async function CandidateRecord() {
           </Notice>
         </div>
       )}
-      <div className="grid items-start gap-6 lg:grid-cols-2">
+      <Section title="Your job applications">
+        {applications.data ? <ApplicationCounts applications={applications.data} /> : <Notice tone="warn" title={applications.setup ?? ""} />}
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Link href={outcome ? `/candidate/jobs?${new URLSearchParams({ state: outcome.state, sector: outcome.sector })}` : "/candidate/jobs"} className="btn">
+            Find matching jobs
+          </Link>
+          <Link href="/candidate/applications" className="btn-outline">View my applications</Link>
+        </div>
+      </Section>
+
+      <div className="mt-7 grid items-start gap-6 lg:grid-cols-2">
         <FactTable
           caption="Your profile"
           facts={[
@@ -95,27 +107,16 @@ async function CandidateRecord() {
             </p>
           </Section>
 
-          <Section title="Skill readiness">
-            <ReadinessPanel sector={outcome.sector} savedSkills={saved.data?.skills ?? []} />
-          </Section>
-
           <Section title="Proof of employment">
             {proof.data ? (
               <ProofPanel
                 stage={proof.data.stage}
                 proofs={proof.data.proofs.map(({ storage_path: path, ...item }) => ({ ...item, stored: path !== null }))}
-                storageOn={!!process.env.PROOF_STORAGE_BUCKET?.trim()}
+                storageOn={storageBucket() !== null}
               />
             ) : (
               <Notice tone="warn" title={proof.setup ?? "Proof cannot be attached yet."} />
             )}
-          </Section>
-
-          <Section title="Matching open jobs">
-            <JobsTable
-              query={new URLSearchParams({ state: outcome.state, sector: outcome.sector }).toString()}
-              caption={`Open jobs in ${stateName(outcome.state)}, ${outcome.sector}`}
-            />
           </Section>
         </>
       )}

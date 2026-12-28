@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { ConsentChoices } from "@/components/ConsentChoices";
 import { SelectField, TextField } from "@/components/fields";
@@ -10,26 +11,32 @@ import { QUALIFICATIONS } from "@/lib/reference";
 import { parseResume, readResumeFile } from "@/lib/resume";
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
+const splitSkills = (text: string) => text.split(/[\n,]/).map((skill) => skill.trim()).filter(Boolean);
 
-export function ProfileEditor({ saved }: { saved: CandidateProfile | null }) {
+export function ProfileEditor({ saved, phoneProblem }: { saved: CandidateProfile | null; phoneProblem?: string }) {
+  const router = useRouter();
+  // Details read from a resume wait in the database until they are saved or discarded.
+  const start = saved?.resume_draft ?? saved;
+  const [hasDraft, setHasDraft] = useState(!!saved?.resume_draft);
   const [resumeText, setResumeText] = useState("");
   const [reading, setReading] = useState(false);
   const [resumeResult, setResumeResult] = useState<{ tone: Tone; text: string } | null>(null);
 
-  const [qualification, setQualification] = useState(saved?.qualification ?? "");
-  const [years, setYears] = useState(saved?.experience_years?.toString() ?? "");
-  const [skills, setSkills] = useState(saved?.skills.join("\n") ?? "");
-  const [summary, setSummary] = useState(saved?.summary ?? "");
+  const [qualification, setQualification] = useState(start?.qualification ?? "");
+  const [years, setYears] = useState(start?.experience_years?.toString() ?? "");
+  const [skills, setSkills] = useState(start?.skills.join("\n") ?? "");
+  const [summary, setSummary] = useState(start?.summary ?? "");
   const [consents, setConsents] = useState({
     visible_to_employers: saved?.visible_to_employers ?? false,
     share_contact: saved?.share_contact ?? false,
+    share_certificates: saved?.share_certificates ?? false,
     consent_followup: saved?.consent_followup ?? false,
   });
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
 
-  /** Fills the form below. Anything not found keeps its present value. */
-  function fillFrom(text: string) {
+  /** Fills the form below and keeps it as a draft. Anything not found keeps its present value. */
+  async function fillFrom(text: string) {
     const found = parseResume(text);
     const filled: string[] = [];
     if (found.qualification) {
@@ -49,10 +56,21 @@ export function ProfileEditor({ saved }: { saved: CandidateProfile | null }) {
       filled.push("summary");
     }
     setResult(null);
+    if (filled.length === 0) {
+      setResumeResult({ tone: "warn", text: "No details were recognised. Fill in the form below yourself." });
+      return;
+    }
+    const { ok, body } = await sendJson("/api/candidate/profile/draft", "PUT", {
+      qualification: found.qualification || qualification,
+      experience_years: found.experienceYears ?? (years === "" ? null : Number(years)),
+      skills: found.skills.length > 0 ? found.skills : splitSkills(skills),
+      summary: found.summary || summary,
+    });
+    if (ok) setHasDraft(true);
     setResumeResult(
-      filled.length > 0
-        ? { tone: "good", text: `Filled in: ${filled.join(", ")}. Check and correct the details below, then save. Nothing is saved yet.` }
-        : { tone: "warn", text: "No details were recognised. Fill in the form below yourself." },
+      ok
+        ? { tone: "good", text: `Filled in: ${filled.join(", ")}. Check the details below, then save. Until then they are kept as a draft that only you can see.` }
+        : { tone: "warn", text: `Filled in: ${filled.join(", ")}, but no draft could be kept, so save before you leave. ${body.error}` },
     );
   }
 
@@ -68,7 +86,7 @@ export function ProfileEditor({ saved }: { saved: CandidateProfile | null }) {
       const text = (await readResumeFile(file)).trim();
       if (text) {
         setResumeText(text);
-        fillFrom(text);
+        await fillFrom(text);
       } else {
         setResumeResult({ tone: "warn", text: "No text was found. A scanned resume cannot be read, so paste the text instead." });
       }
@@ -85,19 +103,36 @@ export function ProfileEditor({ saved }: { saved: CandidateProfile | null }) {
     const { ok, body } = await sendJson("/api/candidate/profile", "PUT", {
       qualification,
       experience_years: years === "" ? null : Number(years),
-      skills: skills.split(/[\n,]/).map((skill) => skill.trim()).filter(Boolean),
+      skills: splitSkills(skills),
       summary,
       ...consents,
     });
     setBusy(false);
-    setResult({ ok, text: ok ? "Your profile and choices were saved." : body.error });
+    if (ok) {
+      setHasDraft(false);
+      // So that coming back to this page shows what was saved, not an earlier copy.
+      router.refresh();
+    }
+    setResult({ ok, text: ok ? "Your profile and choices were saved. They stay until you change or delete them." : body.error });
+  }
+
+  /** Discards the draft, or deletes everything saved here, then shows what is left. */
+  async function remove(url: string, question: string) {
+    if (!window.confirm(question)) return;
+    setBusy(true);
+    const { ok, body } = await sendJson(url, "DELETE");
+    if (ok) window.location.reload();
+    else {
+      setBusy(false);
+      setResult({ ok, text: body.error });
+    }
   }
 
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[2fr_3fr]">
       <section aria-labelledby="resume-heading" className="space-y-3 border border-line p-4">
         <h2 id="resume-heading" className="font-bold">1. Read a resume (optional)</h2>
-        <p className="text-sm text-muted">The resume is read on this device and is not uploaded. Simple rules pick out the details, so check them.</p>
+        <p className="text-sm text-muted">The resume file is read on this device and is not uploaded. Simple rules pick out the details, so check them.</p>
         <label className="block text-sm font-semibold">
           Resume file (PDF, DOCX or TXT)
           <input
@@ -123,6 +158,19 @@ export function ProfileEditor({ saved }: { saved: CandidateProfile | null }) {
 
       <form onSubmit={save} aria-labelledby="profile-heading" className="space-y-4 border border-line p-4">
         <h2 id="profile-heading" className="font-bold">2. Check, edit and save</h2>
+        {hasDraft && (
+          <Notice tone="warn" title="These details from your resume are not saved yet.">
+            <p>They are kept as a draft that only you can see. Check them, then save.</p>
+            <button
+              type="button"
+              className="btn-outline mt-2"
+              disabled={busy}
+              onClick={() => remove("/api/candidate/profile/draft", "Discard the details from your resume and go back to what was saved?")}
+            >
+              Discard draft
+            </button>
+          </Notice>
+        )}
         <div className="grid gap-3 sm:grid-cols-2">
           <SelectField
             label="Highest qualification"
@@ -149,8 +197,18 @@ export function ProfileEditor({ saved }: { saved: CandidateProfile | null }) {
           />
           <p id="summary-help" className="text-sm text-muted">Emails and phone numbers are removed from this text when you save.</p>
         </div>
-        <ConsentChoices value={consents} onChange={setConsents} />
-        <button type="submit" className="btn" disabled={busy}>{busy ? "Please wait" : "Save profile and choices"}</button>
+        <ConsentChoices value={consents} onChange={setConsents} phoneProblem={phoneProblem} withCertificates />
+        <div className="flex flex-wrap gap-2">
+          <button type="submit" className="btn" disabled={busy}>{busy ? "Please wait" : "Save profile and choices"}</button>
+          <button
+            type="button"
+            className="btn-outline"
+            disabled={busy}
+            onClick={() => remove("/api/candidate/profile", "Delete your saved skills, summary and qualification, and stop sharing with employers? Your certificates and applications stay.")}
+          >
+            Delete saved details
+          </button>
+        </div>
         <div role="status">{result && <Notice tone={result.ok ? "good" : "bad"}><p>{result.text}</p></Notice>}</div>
       </form>
     </div>

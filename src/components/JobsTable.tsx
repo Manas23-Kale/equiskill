@@ -2,29 +2,21 @@
 
 import { ErrorNotice, Loading, Notice, TableScroll } from "@/components/ui";
 import { formatSalaryRange } from "@/lib/format";
-import { STATES } from "@/lib/reference";
+import type { Job } from "@/lib/jobs";
+import { APPLICATION_LABELS, STATES, type ApplicationStatus } from "@/lib/reference";
 import { useApi } from "@/lib/useApi";
 
-interface JobsResponse {
-  jobs: {
-    id: string;
-    title: string;
-    sector: string;
-    state: string;
-    district: string;
-    min_salary: number | null;
-    max_salary: number | null;
-    company: { id: string; name: string };
-    // Absent until the Phase 5 migration is run.
-    listing_type?: string;
-    required_skills?: string[];
-  }[];
-  page: number;
-  has_more: boolean;
+interface Props {
+  query: string;
+  caption: string;
+  onPage: (page: number) => void;
+  onOpen: (job: Job) => void;
+  /** Job ID to the status of this candidate's application. */
+  applied: Record<string, ApplicationStatus>;
 }
 
-export function JobsTable({ query, caption, onPage }: { query: string; caption: string; onPage?: (page: number) => void }) {
-  const { data, error, loading, reload } = useApi<JobsResponse>(`/api/jobs?${query}`);
+export function JobsTable({ query, caption, onPage, onOpen, applied }: Props) {
+  const { data, error, loading, reload } = useApi<{ jobs: Job[]; page: number; has_more: boolean }>(`/api/jobs?${query}`);
 
   if (error) return <ErrorNotice message={error} onRetry={reload} />;
   if (!data) return <Loading label="Loading open jobs" />;
@@ -36,11 +28,11 @@ export function JobsTable({ query, caption, onPage }: { query: string; caption: 
       </p>
       {data.jobs.length === 0 ? (
         <Notice title="No open listings found.">
-          <p>Try another state or sector.</p>
+          <p>Try other words or fewer filters.</p>
         </Notice>
       ) : (
         <TableScroll label={caption}>
-          <table className="data-table min-w-240">
+          <table className="data-table min-w-260">
             <caption>{caption}</caption>
             <thead>
               <tr>
@@ -51,6 +43,7 @@ export function JobsTable({ query, caption, onPage }: { query: string; caption: 
                 <th scope="col">Location</th>
                 <th scope="col">Monthly pay or stipend</th>
                 <th scope="col">Skills</th>
+                <th scope="col">Action</th>
               </tr>
             </thead>
             <tbody>
@@ -63,13 +56,19 @@ export function JobsTable({ query, caption, onPage }: { query: string; caption: 
                   <td>{job.district}, {STATES[job.state] ?? job.state}</td>
                   <td>{formatSalaryRange(job.min_salary, job.max_salary)}</td>
                   <td>{job.required_skills?.join(", ") || "Not listed"}</td>
+                  <td>
+                    <button type="button" className={applied[job.id] ? "btn-outline" : "btn"} aria-label={`${applied[job.id] ? "View" : "Apply"}: ${job.title}, ${job.company.name}`} onClick={() => onOpen(job)}>
+                      {applied[job.id] ? "View" : "Apply"}
+                    </button>
+                    {applied[job.id] && <span className="mt-1 block text-xs">{APPLICATION_LABELS[applied[job.id]]}</span>}
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </TableScroll>
       )}
-      {onPage && (data.page > 1 || data.has_more) && (
+      {(data.page > 1 || data.has_more) && (
         <nav aria-label="Job pages" className="mt-3 flex items-center gap-3 text-sm">
           <button type="button" className="btn-outline" disabled={loading || data.page <= 1} onClick={() => onPage(data.page - 1)}>
             Previous

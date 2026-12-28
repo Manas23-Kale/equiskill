@@ -1,5 +1,6 @@
 import "server-only";
 import { assertOk, isMissingSchema } from "@/lib/database";
+import { demoIsOn } from "@/lib/demo";
 import { maskEmail, maskPhone } from "@/lib/format";
 import type { OutcomeFacts } from "@/lib/outcomes";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
@@ -64,17 +65,55 @@ export interface CandidateProfile {
   visible_to_employers: boolean;
   share_contact: boolean;
   consent_followup: boolean;
+  share_certificates: boolean;
+  /** Read from a resume and not confirmed yet. */
+  resume_draft: Pick<CandidateProfile, "qualification" | "experience_years" | "summary" | "skills"> | null;
 }
 
 /** Null when nothing has been saved yet. Throws SetupError before the Phase 5 migration is run. */
 export async function getCandidateProfile(profileId: string): Promise<CandidateProfile | null> {
   const { data, error } = await supabaseAdmin
     .from("candidate_profiles")
-    .select("qualification, experience_years, summary, skills, visible_to_employers, share_contact, consent_followup")
+    // All columns, because the two newest are missing until the Phase 7 migration is run.
+    .select("*")
     .eq("profile_id", profileId)
     .maybeSingle();
   assertOk(error, "candidate profile");
   return data;
+}
+
+export const PROVE_PHONE_FIRST =
+  "Log in once with an OTP sent to your mobile number before you share it or agree to calls. This shows the number is yours.";
+
+/** Someone who registered here must log in by SMS once before their number can be shared or called. */
+export async function phoneIsProven(profileId: string): Promise<boolean> {
+  if (demoIsOn()) return true;
+  const { data, error } = await supabaseAdmin
+    .from("profiles")
+    .select("registration_source, phone_verified_at")
+    .eq("id", profileId)
+    .maybeSingle();
+  assertOk(error, "phone check");
+  return data !== null && (data.registration_source !== "self_registered" || data.phone_verified_at !== null);
+}
+
+export interface Certificate {
+  id: string;
+  title: string;
+  issuer: string;
+  issued_on: string | null;
+  file_name: string | null;
+  storage_path: string | null;
+}
+
+export async function getCertificates(profileId: string): Promise<Certificate[]> {
+  const { data, error } = await supabaseAdmin
+    .from("candidate_certificates")
+    .select("id, title, issuer, issued_on, file_name, storage_path")
+    .eq("profile_id", profileId)
+    .order("created_at", { ascending: false });
+  assertOk(error, "certificates");
+  return data ?? [];
 }
 
 /** Self-registered accounts stay flagged until a reviewer verifies them. */

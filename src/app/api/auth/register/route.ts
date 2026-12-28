@@ -2,6 +2,7 @@ import { errorResponse, SetupError, isMissingSchema } from "@/lib/database";
 import { demoIsOn } from "@/lib/demo";
 import { cleanChoice, cleanEmail, cleanMobile, cleanSector, cleanState, cleanText } from "@/lib/input";
 import { EMPLOYMENT_LABELS, GRADUATE_LABELS, QUALIFICATIONS } from "@/lib/reference";
+import { hashPin, pinProblem } from "@/lib/pin";
 import { perAddress, takeLimits, tooManyRequests } from "@/lib/rateLimit";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 
@@ -38,6 +39,9 @@ export async function POST(request: Request) {
   if (body.secondary_phone && !secondaryPhone) return badRequest("The secondary phone must be a 10-digit Indian mobile number.");
   if (secondaryPhone === account.primary_phone) return badRequest("The secondary phone must be different from your own.");
 
+  const weakPin = pinProblem(body.pin, account.primary_phone);
+  if (weakPin) return badRequest(weakPin);
+
   let details;
   if (role === "employer") {
     const companyName = cleanText(body.company_name, 2, 120);
@@ -45,7 +49,7 @@ export async function POST(request: Request) {
     details = { company_name: companyName };
   } else {
     // Nobody has proved yet that this phone is theirs, so in real use sharing and calls stay off
-    // until the person logs in with an OTP and turns them on.
+    // until the person logs in with an OTP by SMS and turns them on.
     const canChoose = demoIsOn();
     const visible = canChoose && body.visible_to_employers === true;
     details = {
@@ -78,8 +82,9 @@ export async function POST(request: Request) {
       return Response.json({ error: "Registration is busy. Please try again in an hour." }, { status: 429 });
     }
 
-    const { data, error } = await supabaseAdmin.rpc("register_account", {
+    const { data, error } = await supabaseAdmin.rpc("register_with_pin", {
       p: { ...account, secondary_phone: secondaryPhone, ...details },
+      p_pin_hash: await hashPin(body.pin),
     });
     if (error?.code === "23505") {
       return Response.json({ error: "This mobile number is already registered for this role. Log in instead." }, { status: 409 });

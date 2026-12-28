@@ -12,9 +12,11 @@ type Role = "candidate" | "employer";
 const same = (values: readonly string[]) => values.map((value): [string, string] => [value, value]);
 const MOBILE = { type: "tel", inputMode: "numeric", pattern: "[6-9][0-9]{9}", maxLength: 10, title: "A 10-digit Indian mobile number" } as const;
 
+const PIN = { type: "password", inputMode: "numeric", autoComplete: "new-password", pattern: "[0-9]{6}", maxLength: 6, title: "6 digits", required: true } as const;
+
 export function RegisterForm({ initialRole, demo }: { initialRole: Role; demo: boolean }) {
   const [role, setRole] = useState<Role>(initialRole);
-  const [consents, setConsents] = useState({ visible_to_employers: false, share_contact: false, consent_followup: false });
+  const [consents, setConsents] = useState({ visible_to_employers: false, share_contact: false, share_certificates: false, consent_followup: false });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loginId, setLoginId] = useState<string | null>(null);
@@ -27,6 +29,10 @@ export function RegisterForm({ initialRole, demo }: { initialRole: Role; demo: b
   async function register(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const values = Object.fromEntries(new FormData(event.currentTarget));
+    if (values.pin !== values.confirm_pin) {
+      setError("The two PINs are not the same.");
+      return;
+    }
     setBusy(true);
     setError(null);
     const { ok, body } = await sendJson("/api/auth/register", "POST", {
@@ -44,7 +50,7 @@ export function RegisterForm({ initialRole, demo }: { initialRole: Role; demo: b
     return (
       <div className="max-w-2xl space-y-4 border-2 border-link p-5">
         <h2 ref={done} tabIndex={-1} className="text-lg font-bold outline-none">You are registered</h2>
-        <p>Your registration ID is <strong>{loginId}</strong>. Keep a note of it. You can log in with this ID or your mobile number.</p>
+        <p>Your registration ID is <strong>{loginId}</strong>. Keep a note of it. You can log in with this ID or your mobile number, and the PIN you chose.</p>
         <Notice tone="warn" title="Unverified account">
           <p>
             {role === "employer"
@@ -52,7 +58,7 @@ export function RegisterForm({ initialRole, demo }: { initialRole: Role; demo: b
               : "Your record is marked as unverified until a reviewer checks it."}
           </p>
         </Notice>
-        <Link href={`/login?role=${role}`} className="btn">Log in with OTP</Link>
+        <Link href={`/login?role=${role}`} className="btn">Log in</Link>
       </div>
     );
   }
@@ -90,6 +96,16 @@ export function RegisterForm({ initialRole, demo }: { initialRole: Role; demo: b
           </>
         )}
       </div>
+      <fieldset className="border border-line p-3">
+        <legend className="px-1 text-sm font-semibold">Choose a login PIN</legend>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <TextField label="6-digit PIN" name="pin" {...PIN} />
+          <TextField label="Type the PIN again" name="confirm_pin" {...PIN} />
+        </div>
+        <p className="mt-2 text-sm text-muted">
+          You need this every time you log in. Do not use repeated digits, digits in order or a PIN from your bank. We cannot see it.
+        </p>
+      </fieldset>
       <p className="text-sm text-muted">Give a secondary number only if that person agrees to be contacted.</p>
 
       {role === "candidate" &&

@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { SelectField } from "@/components/fields";
 import { Notice, StageBadge } from "@/components/ui";
+import { sendForm } from "@/lib/api";
 import { formatDate } from "@/lib/format";
 import { STAGE_NOTE, VERIFICATION_STAGES, type VerificationStage } from "@/lib/outcomes";
 import { PROOF_TYPES } from "@/lib/reference";
@@ -23,23 +24,15 @@ export function ProofPanel({ stage, proofs, storageOn }: Props) {
   async function attach(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
-    const values = new FormData(form);
-    const file = values.get("file");
-    if (!(file instanceof File)) return;
-    values.set("file_name", file.name);
-    // With storage off, the file itself never leaves this device.
-    if (!storageOn) values.delete("file");
-
     setBusy(true);
-    const response = await fetch("/api/candidate/proofs", { method: "POST", body: values }).catch(() => null);
-    const body = await response?.json().catch(() => null);
+    const { ok, body } = await sendForm("/api/candidate/proofs", new FormData(form), storageOn);
     setBusy(false);
-    if (response?.ok) {
+    if (ok) {
       form.reset();
-      setResult({ ok: true, text: body.file_stored ? "The document was saved." : "The document's name and type were saved." });
+      setResult({ ok, text: body.file_stored ? "The document was saved." : "The document's name and type were saved." });
       router.refresh();
     } else {
-      setResult({ ok: false, text: body?.error ?? "Could not reach the server. Please try again." });
+      setResult({ ok, text: body.error });
     }
   }
 
@@ -97,8 +90,8 @@ export function ProofPanel({ stage, proofs, storageOn }: Props) {
           </table>
         )}
         <form onSubmit={attach} className="space-y-3 border border-line p-4">
-          <Notice tone={storageOn ? "neutral" : "warn"} title={storageOn ? "Your file will be saved privately." : "Your file is not uploaded."}>
-            <p>{storageOn ? "Only a reviewer can open it. PDF, PNG or JPG, up to 4 MB." : "Only its name and type are saved, because file storage is not set up."}</p>
+          <Notice tone={storageOn ? "neutral" : "warn"} title={storageOn ? "Your file will be saved privately." : "File upload is not open yet."}>
+            <p>{storageOn ? "Only a reviewer can open it. PDF, PNG or JPG, up to 4 MB." : "You can record the document now, and its name and type are saved. The file stays on this device."}</p>
           </Notice>
           <SelectField label="Document type" name="document_type" options={Object.entries(PROOF_TYPES)} required />
           <label className="block text-sm font-semibold">

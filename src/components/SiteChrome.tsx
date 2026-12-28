@@ -3,7 +3,8 @@ import { Suspense } from "react";
 import { DisplayControls } from "@/components/DisplayControls";
 import { LogoutButton } from "@/components/LogoutButton";
 import { NavLinks } from "@/components/NavLinks";
-import { getSession } from "@/lib/auth";
+import { LogoMark } from "@/components/LogoMark";
+import { getSession, PORTAL_PATHS, type Role } from "@/lib/auth";
 import { demoIsOn } from "@/lib/demo";
 import { LAST_UPDATED } from "@/lib/reference";
 
@@ -22,20 +23,47 @@ export function SiteHeader() {
         <div className="h-1 bg-[#138808]" />
       </div>
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-4">
-        <div>
-          <Link href="/" className="text-2xl font-bold sm:text-3xl">
-            EquiSkill
-          </Link>
-          <p className="text-sm">Skill and Employment Outcome Intelligence Platform</p>
+        <div className="flex items-center gap-3">
+          <LogoMark className="size-12 shrink-0" />
+          <div>
+            <Link href="/" className="text-2xl font-bold sm:text-3xl">
+              EquiSkill
+            </Link>
+            <p className="text-sm">Skill and Employment Outcome Intelligence Platform</p>
+          </div>
         </div>
+        <ProblemStatementMark />
         <div className="flex min-h-8 flex-wrap items-center gap-3 text-sm">
           <Suspense fallback={null}>
             <SessionStatus />
           </Suspense>
         </div>
       </div>
-      <NavLinks />
+      <Suspense fallback={<NavLinks />}>
+        <SessionNav />
+      </Suspense>
     </header>
+  );
+}
+
+const PORTAL_NAMES: Record<Role, string> = { candidate: "Candidate portal", employer: "Employer portal", admin: "Reviewer portal" };
+
+async function SessionNav() {
+  const session = await getSession();
+  return <NavLinks portal={session ? [PORTAL_PATHS[session.role], PORTAL_NAMES[session.role]] : undefined} />;
+}
+
+/**
+ * Text only: no emblem or government logo. It names whose problem statement this answers and says
+ * that there is no endorsement, so it cannot be mistaken for an official mark.
+ */
+function ProblemStatementMark() {
+  return (
+    <p className="hidden border-2 border-on-navy px-3 py-1.5 text-xs leading-snug sm:block">
+      <span className="block font-bold">Government of Maharashtra</span>
+      <span className="block">Problem statement PS 26135</span>
+      <span className="block">Student entry, not endorsed</span>
+    </p>
   );
 }
 

@@ -28,9 +28,10 @@ Take a backup, then run these in the Supabase SQL Editor. Each is safe to run ag
 1. `supabase/phase4_announcements.sql` and `supabase/phase5_platform.sql`, if not already run
 2. `supabase/phase6_hardening.sql`: rate limits
 3. `supabase/phase6_proof_bucket.sql`: the private `proof-documents` bucket. The last result must show `public = false`
+4. `supabase/phase7_applications.sql`: login PINs, job applications and certificates
 
 **Create a real reviewer.** Demo reviewers stop working at cutover, and reviewers cannot register themselves. Use the
-reviewer's own mobile number, because the OTP goes there:
+reviewer's own mobile number, because the OTP goes there. They set their PIN with "Forgot your PIN, or never set one?" on the login page:
 
 ```sql
 insert into public.profiles (sidh_id, role, full_name, email, primary_phone)
@@ -43,7 +44,7 @@ values ('REV-0001', 'admin', 'Full Name', 'name@example.com', '+91XXXXXXXXXX');
 
 The demo used these keys, and old deployments still hold them. Collect the new values first, then deploy (3b), then revoke the old ones (3c).
 
-- [ ] `OTP_HASH_SECRET`: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. This logs everyone out
+- [ ] `OTP_HASH_SECRET`: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. This logs everyone out, and stops every PIN from working unless `PIN_HASH_SECRET` is set separately. People then reset their PIN by SMS
 - [ ] `SUPABASE_SERVICE_ROLE_KEY`: create a new secret key in Supabase, Project Settings, API Keys
 - [ ] `NEXT_PUBLIC_SUPABASE_ANON_KEY`: change it too if you disable the legacy keys
 - [ ] Database password: Supabase, Database settings. Only `DATABASE_URL` uses it, and the website does not
@@ -96,7 +97,7 @@ charts and in candidate search. Do not run `scripts/seed.ts` against this databa
 ```bash
 SITE=https://equiskill-red.vercel.app
 
-# Demo login: expect 404
+# Demo login: expect 400 or 401, never 200
 curl -s -o /dev/null -w "%{http_code}\n" -X POST $SITE/api/auth/request-otp -H "Content-Type: application/json" -d '{"sidh_id":"DEMO-ADMIN"}'
 
 # Reviewer data without a login: expect 401
@@ -111,9 +112,10 @@ curl -s $SITE/ | grep -c "Demonstration project"
 
 Then, by hand:
 
-- [ ] The reviewer logs in with an OTP received by SMS
-- [ ] Register a test candidate on your own phone, log in, and turn on follow-up calls under Skills and sharing
+- [ ] The reviewer sets a PIN by SMS, logs out, then logs in with the PIN and an OTP
+- [ ] Register a test candidate on your own phone, log in, and turn on follow-up calls under Skills and certificates
 - [ ] Attach a PDF. The candidate and the reviewer can both open it
+- [ ] The candidate applies for a job. The employer sees the alert, and the candidate sees the status change
 - [ ] Place one follow-up call to your phone. The call log moves from Queued to Completed
 - [ ] Call the secondary number. The message does not mention training or work
 
@@ -121,11 +123,13 @@ Then, by hand:
 
 | What you see | Likely cause |
 |---|---|
-| "We cannot send an OTP to this account yet" | `OTP_SMS_PROVIDER` is not set, or the number on record is not an Indian mobile |
+| "We cannot send an OTP to this account" | The number on record is not an Indian mobile |
+| "OTP delivery is not connected yet" | `OTP_SMS_PROVIDER` is not set, or was set without a redeploy |
+| People get in with a PIN and no OTP | `OTP_SMS_PROVIDER` is not set. Set it before holding real records |
 | "The OTP could not be sent" | The provider refused it. Vercel logs show its error code, never the OTP |
 | Accepted, but no SMS arrives | The text or sender does not match DLT. See the message log in Twilio |
 | Calls stay at Queued | `APP_BASE_URL` is wrong, or the log shows "signature rejected". "Refresh call log" asks Twilio directly |
-| "File storage is not available" | The bucket name is wrong, or the bucket is public |
+| "File storage is not available" | See `docs/STORAGE_SETUP.md` |
 | "[rate-limit] not active" in the logs | Run `supabase/phase6_hardening.sql` |
 
 ## Limits now in place
@@ -135,6 +139,8 @@ Then, by hand:
 | Asking for an OTP | One a minute, 10 in 15 minutes and 30 a day per ID; 60 in 15 minutes per network address |
 | All OTPs sent | 1,000 a day (`OTP_DAILY_LIMIT`) |
 | Entering an OTP | 5 tries per code; 120 in 15 minutes per network address |
+| Entering a PIN | 5 wrong tries in 15 minutes per ID or number; 20 a day per account |
+| Applying for jobs | 30 an hour per candidate |
 | Registering | 40 an hour per network address; 100 an hour in total |
 | Live follow-up calls | 60 an hour |
 

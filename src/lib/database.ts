@@ -7,7 +7,7 @@ const MISSING_CODES = new Set(["42P01", "42703", "42883", "PGRST200", "PGRST202"
 export const isMissingSchema = (error: { code?: string } | null) => MISSING_CODES.has(error?.code ?? "");
 
 export class SetupError extends Error {
-  constructor(message = "This feature is not set up yet. Run supabase/phase5_platform.sql in Supabase first.") {
+  constructor(message = "This feature is not set up yet. Run supabase/phase5_platform.sql and the later phase files, in order, in Supabase first.") {
     super(message);
   }
 }

@@ -9,6 +9,8 @@
   --muted: #4a5160;
   --line: #8a92a3;
   --navy: #0b2a5b;
+  --accent: #f58220;
+  --on-accent: #14213d;
   --on-navy: #ffffff;
   --link: #0b4aa2;
   --focus: #b45309;
@@ -26,6 +28,8 @@
   --muted: #ffffff;
   --line: #ffffff;
   --navy: #000000;
+  --accent: #ffff00;
+  --on-accent: #000000;
   --on-navy: #ffff00;
   --link: #ffff00;
   --focus: #00ffff;
@@ -51,6 +55,8 @@
   --color-line: var(--line);
   --color-navy: var(--navy);
   --color-on-navy: var(--on-navy);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
   --color-link: var(--link);
   --color-good: var(--good);
   --color-warn: var(--warn);
@@ -80,6 +86,10 @@
 @layer components {
   .btn {
     @apply inline-flex min-h-10 items-center justify-center gap-2 border border-link bg-navy px-4 py-2 text-sm font-semibold text-on-navy hover:underline disabled:cursor-not-allowed disabled:border-line disabled:bg-panel disabled:text-muted disabled:no-underline;
+  }
+  /* The main action of the login and apply forms. Dark text, because white on orange is hard to read. */
+  .btn-accent {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 border border-accent bg-accent px-4 py-2 text-sm font-bold text-on-accent hover:underline disabled:cursor-not-allowed disabled:border-line disabled:bg-panel disabled:text-muted disabled:no-underline;
   }
   .btn-outline {
     @apply inline-flex min-h-10 items-center justify-center gap-2 border border-link bg-page px-4 py-2 text-sm font-semibold text-link hover:underline disabled:cursor-not-allowed disabled:border-line disabled:text-muted disabled:no-underline;

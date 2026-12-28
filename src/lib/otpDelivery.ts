@@ -28,6 +28,10 @@ const SMS_PROVIDERS: Record<string, OtpProvider> = { twilio: twilioSms };
 // No email service is connected yet.
 const EMAIL_PROVIDERS: Record<string, OtpProvider> = {};
 
+/** Whether an OTP provider is connected. When it is, every real login needs an OTP as well as a PIN. */
+export const otpIsOn = () =>
+  Object.hasOwn(SMS_PROVIDERS, process.env.OTP_SMS_PROVIDER ?? "") || Object.hasOwn(EMAIL_PROVIDERS, process.env.OTP_EMAIL_PROVIDER ?? "");
+
 const DEFAULT_TEXT = "{code} is your EquiSkill login code. It expires in 5 minutes. Do not share it.";
 
 interface Recipient {

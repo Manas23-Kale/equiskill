@@ -8,6 +8,7 @@ import { loadOrSetup } from "@/lib/database";
 import { formatDate } from "@/lib/format";
 import { STAGE_NOTE } from "@/lib/outcomes";
 import { PROOF_TYPES } from "@/lib/reference";
+import { StorageSetup } from "./StorageSetup";
 import { getProofQueue, getUnverifiedAccounts } from "@/lib/reviewData";
 
 export const metadata: Metadata = { title: "Verification" };
@@ -32,6 +33,7 @@ async function Queues() {
 
   return (
     <>
+      <StorageSetup />
       <Section title="New registrations">
         <p className="mb-2 text-sm">Verifying an employer also verifies its company. It can then publish listings and search for candidates.</p>
         {accounts.length === 0 ? (

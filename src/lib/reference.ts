@@ -37,7 +37,7 @@ export const GRADUATE_LABELS: Record<string, string> = {
 
 export const JOB_STATUS_LABELS: Record<string, string> = { open: "Open", closed: "Closed", filled: "Filled" };
 
-export const LAST_UPDATED = "27/12/2026";
+export const LAST_UPDATED = "28/12/2026";
 
 /** Example skills for the illustrative readiness check. */
 export const SECTOR_SKILLS: Record<string, string[]> = {
@@ -60,6 +60,17 @@ export const PROOF_TYPES: Record<string, string> = {
   offer_letter: "Offer letter",
   salary_slip: "Salary slip",
   employer_certificate: "Employer certificate",
+};
+
+export type ApplicationStatus = "applied" | "in_review" | "shortlisted" | "selected" | "rejected" | "withdrawn";
+
+export const APPLICATION_LABELS: Record<ApplicationStatus, string> = {
+  applied: "Applied",
+  in_review: "In review",
+  shortlisted: "Shortlisted",
+  selected: "Selected",
+  rejected: "Rejected",
+  withdrawn: "Withdrawn",
 };
 
 export const CALL_STATUS_LABELS: Record<string, string> = {

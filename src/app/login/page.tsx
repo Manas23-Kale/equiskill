@@ -13,8 +13,8 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
     <>
       <PageHeading title="Log in">
         {demoIsOn()
-          ? "This is a mock login for the demonstration. It is not connected to Skill India Digital Hub."
-          : "We will send a one-time password (OTP) to your registered contact. This login is not connected to Skill India Digital Hub."}
+          ? "This login is part of a demonstration. It is not connected to Skill India Digital Hub."
+          : "Use your EquiSkill PIN. This login is not connected to Skill India Digital Hub."}
       </PageHeading>
       <Suspense fallback={<Loading label="Loading the login form" />}>
         <LoginGate searchParams={searchParams} />

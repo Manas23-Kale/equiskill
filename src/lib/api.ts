@@ -11,3 +11,16 @@ export async function sendJson(url: string, method: string, payload?: object) {
     return { ok: false, body: { error: "Could not reach the server. Please try again." } };
   }
 }
+
+/** Sends a form with a "file" field. With storage off, the file itself never leaves this device: only its name is sent. */
+export async function sendForm(url: string, values: FormData, storageOn: boolean) {
+  const file = values.get("file");
+  if (file instanceof File && file.name) values.set("file_name", file.name);
+  if (!storageOn || !(file instanceof File) || file.size === 0) values.delete("file");
+  try {
+    const response = await fetch(url, { method: "POST", body: values });
+    return { ok: response.ok, body: await response.json() };
+  } catch {
+    return { ok: false, body: { error: "Could not reach the server. Please try again." } };
+  }
+}

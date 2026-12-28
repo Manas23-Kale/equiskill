@@ -23,13 +23,21 @@ export async function takeLimits(limits: Limit[]): Promise<number | null> {
   return data;
 }
 
+/** Forgets what was counted, for example after a correct PIN. */
+export async function clearLimits(limits: Pick<Limit, "key">[]): Promise<void> {
+  const { error } = await supabaseAdmin.from("rate_limits").delete().in("key", limits.map(({ key }) => key));
+  if (error) console.error("[rate-limit] could not clear:", error.message);
+}
+
+/** Hashed with the server secret, so the table holds no readable addresses or phone numbers. */
+export const hashedKey = (value: string) =>
+  createHmac("sha256", process.env.OTP_HASH_SECRET ?? "").update(`limit:${value}`).digest("hex").slice(0, 32);
+
 /** One visitor's limit. Vercel sets these headers itself, so a visitor cannot forge them there. */
 export function perAddress(request: Request, action: string, max: number, seconds: number): Limit {
   const address =
     request.headers.get("x-real-ip") ?? request.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "unknown";
-  // Hashed with the server secret, so the table holds no readable addresses.
-  const hash = createHmac("sha256", process.env.OTP_HASH_SECRET ?? "").update(`address:${address}`).digest("hex").slice(0, 32);
-  return { key: `${action}:address:${hash}`, max, seconds };
+  return { key: `${action}:address:${hashedKey(address)}`, max, seconds };
 }
 
 export function tooManyRequests(seconds: number): Response {
