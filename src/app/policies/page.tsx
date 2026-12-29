@@ -29,7 +29,7 @@ export default function PoliciesPage() {
             <li>OTPs and the welcome message sent by email go through our email provider (Gmail), which receives your email address.</li>
             <li>Login codes sent by SMS and follow-up calls go through Twilio, which receives the mobile number.</li>
             <li>To stop misuse, a scrambled form of your network address is kept for up to about two days.</li>
-            <li>Follow-up calls are logged with the number called, the time and the result.</li>
+            <li>Follow-up calls are logged with the number called, the time, the message and the result.</li>
             <li>An employer sees the names and outcomes of people recorded as its own hires, without contact details.</li>
             <li>
               Verified employers can find a candidate only if that candidate turns this on. Email and phone are shared only

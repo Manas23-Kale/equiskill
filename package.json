@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "test": "node --import ./tests/hooks.mjs --test \"tests/*.test.ts\"",
     "test:email": "node --import ./tests/hooks.mjs --test tests/email.test.ts",
     "setup:storage": "node scripts/setup-storage.ts"
   },

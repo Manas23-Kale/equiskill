@@ -144,7 +144,7 @@ Then, by hand:
 - [ ] The employer publishes a job. A candidate with job alerts on sees the alert
 - [ ] The candidate applies for a job. The employer sees the alert, and the candidate sees the status change
 - [ ] The reviewer opens Analytics and reports, chooses a state and downloads a PDF
-- [ ] Place one follow-up call to your phone. The call log moves from Queued to Completed
+- [ ] Place one follow-up call to your phone with your own message, in English and in Hindi. You hear the previewed text, and the call log keeps it and moves from Queued to Completed
 - [ ] Call the secondary number. The message does not mention training or work
 
 ## If something goes wrong

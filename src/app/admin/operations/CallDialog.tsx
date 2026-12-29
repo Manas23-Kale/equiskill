@@ -2,6 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Notice } from "@/components/ui";
+import {
+  CALL_LANGUAGES, cleanMessage, defaultMessage, MAX_CALL_MESSAGE, SECONDARY_MESSAGES, type CallLanguage, type Contact,
+} from "@/lib/callScripts";
 
 export interface CallTarget {
   outcomeId: string;
@@ -11,7 +14,6 @@ export interface CallTarget {
   secondaryPhone: string | null;
 }
 
-type Contact = "primary" | "secondary";
 type Step =
   | { name: "choose" }
   | { name: "confirm" }
@@ -26,6 +28,9 @@ export function CallDialog(props: { target: CallTarget; allowOverride: boolean; 
   const [step, setStep] = useState<Step>({ name: "choose" });
   const [contact, setContact] = useState<Contact>("primary");
   const [override, setOverride] = useState("");
+  const [language, setLanguage] = useState<CallLanguage>("en-IN");
+  // Null until the reviewer changes the default, so switching language can still swap the default.
+  const [typed, setTyped] = useState<string | null>(null);
 
   // showModal traps focus, and closing returns it to the button that opened the dialog.
   useEffect(() => {
@@ -37,6 +42,9 @@ export function CallDialog(props: { target: CallTarget; allowOverride: boolean; 
   useEffect(() => heading.current?.focus(), [step.name]);
 
   const phones: Record<Contact, string | null> = { primary: target.primaryPhone, secondary: target.secondaryPhone };
+  const standard = defaultMessage({ name: target.name, sidhId: target.sidhId }, language);
+  const custom = cleanMessage(typed ?? "");
+  const message = contact === "secondary" ? SECONDARY_MESSAGES[language] : custom || standard;
   const overrideNumber = override && `+91 ${override}`;
 
   async function placeCall() {
@@ -48,6 +56,8 @@ export function CallDialog(props: { target: CallTarget; allowOverride: boolean; 
         body: JSON.stringify({
           candidate_outcome_id: target.outcomeId,
           contact_type: contact,
+          language,
+          ...(contact === "primary" && { message }),
           ...(override && { override_phone: `+91${override}` }),
         }),
       });
@@ -79,7 +89,7 @@ export function CallDialog(props: { target: CallTarget; allowOverride: boolean; 
         if (step.name === "calling") event.preventDefault();
       }}
       onClose={onClose}
-      className="m-auto w-[calc(100%-2rem)] max-w-lg border-2 border-link bg-page p-4 text-ink backdrop:bg-black/60"
+      className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto border-2 border-link bg-page p-4 text-ink backdrop:bg-black/60"
     >
       <h2 id="call-title" ref={heading} tabIndex={-1} className="text-lg font-bold outline-none">{titles[step.name]}</h2>
       <p className="mb-4 text-sm">{target.name}, {target.sidhId}</p>
@@ -130,8 +140,43 @@ export function CallDialog(props: { target: CallTarget; allowOverride: boolean; 
                 aria-describedby="override-help"
               />
             </div>
-            <p id="override-help" className="mt-1 text-sm text-muted">10-digit Indian mobile number. This always places a live call.</p>
+            <p id="override-help" className="mt-1 text-sm text-muted">10-digit Indian mobile number. Places a live call, unless this is a sample person.</p>
           </div>}
+          <fieldset className="border border-line p-3">
+            <legend className="px-1 text-sm font-semibold">Voice language</legend>
+            <div className="flex flex-wrap gap-x-6">
+              {(Object.keys(CALL_LANGUAGES) as CallLanguage[]).map((code) => (
+                <label key={code} className="flex min-h-9 items-center gap-2 text-sm">
+                  <input type="radio" name="language" checked={language === code} onChange={() => setLanguage(code)} />
+                  {CALL_LANGUAGES[code]}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          {contact === "secondary" ? (
+            <p className="text-sm">A secondary contact always hears the standard message, which does not mention training, work or a name.</p>
+          ) : (
+            <div>
+              <label htmlFor="message" className="text-sm font-semibold">Custom Voice Message</label>
+              <textarea
+                id="message"
+                rows={6}
+                lang={language}
+                className="field mt-1"
+                value={typed ?? standard}
+                maxLength={MAX_CALL_MESSAGE}
+                onChange={(event) => setTyped(event.target.value)}
+                aria-describedby="message-help message-count"
+              />
+              <p id="message-count" className="text-sm">{(typed ?? standard).length} of {MAX_CALL_MESSAGE} characters</p>
+              <p id="message-help" className="mt-1 text-sm text-muted">
+                Write in the language chosen above. Someone else may answer, so leave out private details. If this is blank, the standard message is read.
+              </p>
+              {typed !== null && (
+                <button type="button" className="btn-outline mt-2" onClick={() => setTyped(null)}>Use the standard message</button>
+              )}
+            </div>
+          )}
           <div className="flex flex-wrap gap-2">
             <button type="submit" className="btn">Continue</button>
             <button type="button" className="btn-outline" onClick={() => dialog.current?.close()}>Cancel</button>
@@ -144,11 +189,14 @@ export function CallDialog(props: { target: CallTarget; allowOverride: boolean; 
           <Notice tone="warn" title={`Call ${overrideNumber || phones[contact]} as the ${contact} contact?`}>
             <p>
               {overrideNumber
-                ? "This will place a live call through Twilio."
-                : "A valid number gets a live call through Twilio. Sample numbers are simulated."}
+                ? "This will place a live call through Twilio, unless this is a sample person."
+                : "A valid number gets a live call through Twilio. Calls to sample people, and from demo logins, are simulated."}
             </p>
-            {contact === "secondary" && <p className="mt-1">They will hear a short message that does not mention training, work or a name.</p>}
           </Notice>
+          <div>
+            <h3 className="text-sm font-semibold">They will hear, in {CALL_LANGUAGES[language]}</h3>
+            <p lang={language} className="mt-1 max-h-60 overflow-y-auto border border-line bg-panel p-3 text-sm break-words whitespace-pre-line" tabIndex={0} role="region" aria-label="Message preview">{message}</p>
+          </div>
           <div className="flex flex-wrap gap-2">
             <button type="button" className="btn" disabled={step.name === "calling"} onClick={placeCall}>
               {step.name === "calling" ? "Calling, please wait" : "Place call"}
@@ -169,7 +217,7 @@ export function CallDialog(props: { target: CallTarget; allowOverride: boolean; 
               </Notice>
             ) : step.simulated ? (
               <Notice title="SIMULATED">
-                <p>No phone rang. This is a sample number, and the simulated call was logged.</p>
+                <p>No phone rang, because this is a sample record or a demo login. The simulated call and its message were logged.</p>
               </Notice>
             ) : (
               <Notice tone="good" title="LIVE">

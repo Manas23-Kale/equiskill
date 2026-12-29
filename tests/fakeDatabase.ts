@@ -10,7 +10,7 @@ interface Limit {
 }
 
 export function createFakeDatabase() {
-  const tables: Record<string, Row[]> = { profiles: [], login_pins: [], otp_verifications: [], rate_limits: [] };
+  const tables: Record<string, Row[]> = { profiles: [], login_pins: [], otp_verifications: [], rate_limits: [], candidate_outcomes: [], candidate_profiles: [], call_logs: [] };
   let order = 0;
 
   const addProfile = (profile: Row, pinHash?: string) => {
@@ -66,7 +66,7 @@ export function createFakeDatabase() {
       order: () => { newestFirst = true; return query; },
       limit: () => query,
       single: one,
-      maybeSingle: one,
+      maybeSingle: () => Object.assign(one(), { overrideTypes: one }),
       then: (resolve: (result: unknown) => unknown) => Promise.resolve(run()).then(resolve),
     };
     return query;

@@ -8,6 +8,7 @@ const STAND_INS = {
   "next/server": "export const after = (task) => { globalThis.afterTasks.push(task); }; export const connection = async () => {};",
   "next/headers": "export const cookies = async () => globalThis.cookieJar;",
   "next/navigation": "export const redirect = () => { throw new Error('redirect'); };",
+  twilio: "export default (...account) => globalThis.fakeTwilio(...account);",
   "@/lib/supabaseAdmin": "export const supabaseAdmin = globalThis.fakeSupabase;",
 };
 

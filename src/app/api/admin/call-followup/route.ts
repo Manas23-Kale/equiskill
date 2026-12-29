@@ -1,4 +1,7 @@
-import { denyUnlessRole } from "@/lib/auth";
+import { denyUnlessRole, getSession } from "@/lib/auth";
+import {
+  CALL_LANGUAGES, callTwiml, cleanMessage, defaultMessage, isCallLanguage, MAX_CALL_MESSAGE, SECONDARY_MESSAGES,
+} from "@/lib/callScripts";
 import { isMissingSchema } from "@/lib/database";
 import { demoIsOn, isDemoId } from "@/lib/demo";
 import { takeLimits, tooManyRequests } from "@/lib/rateLimit";
@@ -14,7 +17,7 @@ const MAX_LIVE_CALLS_PER_HOUR = 60;
 
 interface OutcomeWithPhones {
   profile_id: string;
-  profile: { sidh_id: string; primary_phone: string | null; secondary_phone: string | null };
+  profile: { sidh_id: string; full_name: string | null; primary_phone: string | null; secondary_phone: string | null };
 }
 
 export async function POST(request: Request) {
@@ -30,6 +33,19 @@ export async function POST(request: Request) {
   if (contactType !== "primary" && contactType !== "secondary") {
     return Response.json({ error: "contact_type must be primary or secondary." }, { status: 400 });
   }
+  const language = body.language ?? "en-IN";
+  if (!isCallLanguage(language)) return Response.json({ error: "language must be en-IN or hi-IN." }, { status: 400 });
+  if (body.message != null && typeof body.message !== "string") {
+    return Response.json({ error: "message must be text." }, { status: 400 });
+  }
+  const custom = cleanMessage(body.message ?? "");
+  if (custom.length > MAX_CALL_MESSAGE) {
+    return Response.json({ error: `The message can have at most ${MAX_CALL_MESSAGE} characters.` }, { status: 400 });
+  }
+  if (custom && contactType === "secondary") {
+    // Refused rather than ignored, so nobody believes that their own words were read out.
+    return Response.json({ error: "A secondary contact always hears the standard message, to protect the candidate's privacy." }, { status: 400 });
+  }
   let overridePhone: string | null = null;
   if (body.override_phone) {
     // An override number has given no consent, so it is a tool for demonstrations only.
@@ -42,7 +58,7 @@ export async function POST(request: Request) {
 
   const { data: outcome, error: outcomeError } = await supabaseAdmin
     .from("candidate_outcomes")
-    .select("profile_id, profile:profiles!candidate_outcomes_profile_id_fkey!inner(sidh_id, primary_phone, secondary_phone)")
+    .select("profile_id, profile:profiles!candidate_outcomes_profile_id_fkey!inner(sidh_id, full_name, primary_phone, secondary_phone)")
     .eq("id", outcomeId)
     .maybeSingle()
     .overrideTypes<OutcomeWithPhones, { merge: false }>();
@@ -67,10 +83,13 @@ export async function POST(request: Request) {
   if (!targetPhone) {
     return Response.json({ error: `No ${contactType} phone number is on record.` }, { status: 422 });
   }
-  const simulated = PLACEHOLDER_PHONE.test(targetPhone);
-  if (!simulated && !INDIAN_MOBILE.test(targetPhone)) {
+  const isPlaceholder = PLACEHOLDER_PHONE.test(targetPhone);
+  if (!isPlaceholder && !INDIAN_MOBILE.test(targetPhone)) {
     return Response.json({ error: `The ${contactType} phone number on record is not callable.` }, { status: 422 });
   }
+  // Anyone can use the demo reviewer login, so it must never ring a real phone. Nor may a sample person.
+  const isDemoCall = demoIsOn() && (isDemoId(outcome.profile.sidh_id) || isDemoId((await getSession())?.sidh_id ?? ""));
+  const simulated = isDemoCall || isPlaceholder;
 
   if (!simulated) {
     try {
@@ -81,6 +100,11 @@ export async function POST(request: Request) {
     }
   }
 
+  const { full_name: name, sidh_id: sidhId } = outcome.profile;
+  const message = contactType === "secondary" ? SECONDARY_MESSAGES[language] : custom || defaultMessage({ name, sidhId }, language);
+  // Kept with the call, so reviewers can check later what was said.
+  const script = `Message, ${CALL_LANGUAGES[language]}: ${message}`;
+
   // Log before dialling, so no call can go unrecorded.
   const { data: log, error: logError } = await supabaseAdmin
     .from("call_logs")
@@ -89,11 +113,13 @@ export async function POST(request: Request) {
       target_phone: targetPhone,
       contact_type: contactType,
       status: simulated ? "completed" : "queued",
-      notes: simulated
-        ? "SIMULATED: demo number, no call was placed."
-        : overridePhone
-          ? "Live call to an override number."
-          : "Live call to the number on record.",
+      notes: `${
+        simulated
+          ? "SIMULATED: demo record, no call was placed."
+          : overridePhone
+            ? "Live call to an override number."
+            : "Live call to the number on record."
+      }\n${script}`,
     })
     .select("id, status")
     .single();
@@ -104,11 +130,11 @@ export async function POST(request: Request) {
 
   let call: { sid: string; status: string };
   try {
-    call = await placeCall(targetPhone, contactType, log.id);
+    call = await placeCall(targetPhone, callTwiml(message, language), log.id);
   } catch (error) {
     const reason = error instanceof Error ? error.message : "Unknown error";
     console.error("[call-followup] Twilio:", reason);
-    await updateLog(log.id, { status: "failed", notes: `Call failed: ${reason}` });
+    await updateLog(log.id, { status: "failed", notes: `Call failed: ${reason}\n${script}` });
     return Response.json({ error: `The call could not be placed: ${reason}`, call_log_id: log.id }, { status: 502 });
   }
 
@@ -123,20 +149,7 @@ export async function POST(request: Request) {
   });
 }
 
-const say = (message: string) => `<Response><Pause length="1"/><Say language="en-IN">${message}</Say></Response>`;
-
-// Someone else may answer the secondary number, so this must not mention training, work or a name.
-const SECONDARY_MESSAGE = say(
-  "Hello. This is an automated message from EquiSkill. We are trying to reach a person who gave this number as a contact. " +
-    "Please ask them to log in to EquiSkill. You do not need to do anything else. Thank you.",
-);
-const PRIMARY_MESSAGE = say(
-  "Hello. This is an automated follow-up call from EquiSkill about your training and employment. " +
-    "Please log in to EquiSkill and check that your record is up to date. " +
-    "We will never ask for your OTP or bank details on a call. Thank you.",
-);
-
-async function placeCall(to: string, contactType: "primary" | "secondary", logId: string) {
+async function placeCall(to: string, twiml: string, logId: string) {
   const from = process.env.TWILIO_PHONE_NUMBER;
   const client = twilioClient();
   if (!client || !from) throw new Error("Twilio is not configured.");
@@ -145,23 +158,13 @@ async function placeCall(to: string, contactType: "primary" | "secondary", logId
   return client.calls.create({
     to,
     from,
-    ...voice(contactType),
+    twiml,
     ...(statusCallback && {
       statusCallback,
       statusCallbackMethod: "POST",
       statusCallbackEvent: ["initiated", "ringing", "answered", "completed"],
     }),
   });
-}
-
-/** Secondary contacts always hear the message above, so an outside template cannot reveal anything to them. */
-function voice(contactType: "primary" | "secondary"): { twiml: string } | { url: string } {
-  if (contactType === "secondary") return { twiml: SECONDARY_MESSAGE };
-  const template = process.env.TWILIO_VOICE_TEMPLATE_URL?.trim();
-  if (!template || !URL.canParse(template)) return { twiml: PRIMARY_MESSAGE };
-  const url = new URL(template);
-  url.searchParams.set("contact_type", contactType);
-  return { url: url.toString() };
 }
 
 /** The call has already happened or failed, so a logging problem must not hide that result. */

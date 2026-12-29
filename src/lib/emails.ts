@@ -1,3 +1,4 @@
+import { escapeMarkup } from "./escape";
 import type { Email } from "./mailer";
 
 // The words of every email. Nothing here sends anything.
@@ -5,9 +6,6 @@ import type { Email } from "./mailer";
 export type OtpPurpose = "login" | "reset" | "register";
 
 const FOOTER = "EquiSkill is a student project. It is not an official government website, and is not connected to Skill India Digital Hub.";
-
-const escapeHtml = (text: string) =>
-  text.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char] ?? char);
 
 /** Tables and inline styles, because mail apps ignore most other CSS. */
 const layout = (body: string) => `<!DOCTYPE html>
@@ -21,9 +19,9 @@ const layout = (body: string) => `<!DOCTYPE html>
 </body>
 </html>`;
 
-const paragraph = (text: string) => `<p style="margin:0 0 16px">${escapeHtml(text)}</p>`;
+const paragraph = (text: string) => `<p style="margin:0 0 16px">${escapeMarkup(text)}</p>`;
 const box = (label: string, value: string) =>
-  `<p style="margin:0 0 16px;padding:12px;border:2px solid #0b4aa2;text-align:center">${escapeHtml(label)}<br><strong style="font-size:26px;letter-spacing:3px">${escapeHtml(value)}</strong></p>`;
+  `<p style="margin:0 0 16px;padding:12px;border:2px solid #0b4aa2;text-align:center">${escapeMarkup(label)}<br><strong style="font-size:26px;letter-spacing:3px">${escapeMarkup(value)}</strong></p>`;
 
 const OTP_TEXT: Record<OtpPurpose, { subject: string; intro: string }> = {
   login: { subject: "Your EquiSkill login OTP", intro: "Use this OTP to log in to EquiSkill." },
@@ -73,8 +71,8 @@ export function welcomeEmail(person: { name: string; loginId: string; role: "can
     ].join("\n\n"),
     html: layout(
       paragraph(hello) + paragraph(intro) + box(idLabel, loginId) + paragraph(idHelp) +
-      `<h1 style="margin:0 0 8px;font-size:18px">What to do next</h1><ol style="margin:0 0 16px;padding-left:24px">${steps.map((step) => `<li style="margin-bottom:6px">${escapeHtml(step)}</li>`).join("")}</ol>` +
-      (loginUrl ? `<p style="margin:0 0 16px"><a href="${escapeHtml(loginUrl)}" style="display:inline-block;background:#f58220;color:#14213d;padding:12px 24px;font-weight:bold;text-decoration:none">Log in to EquiSkill</a></p>` : "") +
+      `<h1 style="margin:0 0 8px;font-size:18px">What to do next</h1><ol style="margin:0 0 16px;padding-left:24px">${steps.map((step) => `<li style="margin-bottom:6px">${escapeMarkup(step)}</li>`).join("")}</ol>` +
+      (loginUrl ? `<p style="margin:0 0 16px"><a href="${escapeMarkup(loginUrl)}" style="display:inline-block;background:#f58220;color:#14213d;padding:12px 24px;font-weight:bold;text-decoration:none">Log in to EquiSkill</a></p>` : "") +
       paragraph(safety),
     ),
   };
