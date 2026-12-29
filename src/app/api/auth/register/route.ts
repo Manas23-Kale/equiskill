@@ -1,18 +1,29 @@
+import { after } from "next/server";
 import { cleanRegistration } from "@/lib/company";
 import { errorResponse, SetupError, isMissingSchema } from "@/lib/database";
 import { demoIsOn } from "@/lib/demo";
 import { cleanChoice, cleanEmail, cleanMobile, cleanSector, cleanState, cleanText } from "@/lib/input";
-import { EMPLOYMENT_LABELS, GRADUATE_LABELS, QUALIFICATIONS } from "@/lib/reference";
+import { confirmNewEmail } from "@/lib/otpCodes";
+import { emailOtpIsOn } from "@/lib/otpDelivery";
 import { hashPin, pinProblem } from "@/lib/pin";
 import { perAddress, takeLimits, tooManyRequests } from "@/lib/rateLimit";
+import { EMPLOYMENT_LABELS, GRADUATE_LABELS, QUALIFICATIONS } from "@/lib/reference";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { sendWelcome } from "@/lib/welcome";
 
 // Anyone can call this route, so cap how many accounts can be created overall.
 const MAX_PER_HOUR = 100;
 // A training centre may share one address.
 const MAX_PER_ADDRESS = 40;
+const MAX_CODES_PER_ADDRESS = 60;
+const CODE_WINDOW_SECONDS = 15 * 60;
+const ALREADY_REGISTERED = "This mobile number is already registered for this role. Log in instead.";
 
-/** Creates an unverified candidate or employer account. Reviewer accounts cannot be self-registered. */
+/**
+ * Creates an unverified candidate or employer account. Reviewer accounts cannot be self-registered.
+ * With email connected, the first request only sends a code to the address and answers 202. The same
+ * request with { otp_code } then creates the account, so a mistyped address never gets one.
+ */
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
 
@@ -71,9 +82,6 @@ export async function POST(request: Request) {
   }
 
   try {
-    const wait = await takeLimits([perAddress(request, "register", MAX_PER_ADDRESS, 60 * 60)]);
-    if (wait) return tooManyRequests(wait);
-
     const recent = await supabaseAdmin
       .from("profiles")
       .select("id", { count: "exact", head: true })
@@ -85,15 +93,31 @@ export async function POST(request: Request) {
       return Response.json({ error: "Registration is busy. Please try again in an hour." }, { status: 429 });
     }
 
+    if (emailOtpIsOn()) {
+      const codeWait = await takeLimits([perAddress(request, "register-code", MAX_CODES_PER_ADDRESS, CODE_WINDOW_SECONDS)]);
+      if (codeWait) return tooManyRequests(codeWait);
+      const taken = await supabaseAdmin.from("profiles").select("id").eq("primary_phone", account.primary_phone).eq("role", role).limit(1);
+      if (taken.error) throw new Error(taken.error.message);
+      if (taken.data.length > 0) return Response.json({ error: ALREADY_REGISTERED }, { status: 409 });
+      const answer = await confirmNewEmail(account.email, body.otp_code);
+      if (answer) return answer;
+    }
+
+    const wait = await takeLimits([perAddress(request, "register", MAX_PER_ADDRESS, 60 * 60)]);
+    if (wait) return tooManyRequests(wait);
+
     const { data, error } = await supabaseAdmin.rpc(role === "employer" ? "register_employer" : "register_with_pin", {
       p: { ...account, secondary_phone: secondaryPhone, ...details },
       p_pin_hash: await hashPin(body.pin),
     });
     if (error?.code === "23505") {
-      return Response.json({ error: "This mobile number is already registered for this role. Log in instead." }, { status: 409 });
+      return Response.json({ error: ALREADY_REGISTERED }, { status: 409 });
     }
     if (isMissingSchema(error)) throw new SetupError();
     if (error) throw new Error(error.message);
+    // After the reply, so a slow or failing mail server never holds up a registration.
+    const welcome = { email: account.email, name: account.full_name, loginId: String(data), role };
+    after(() => sendWelcome(welcome));
     return Response.json({ success: true, login_id: data, role, verification_status: "unverified" }, { status: 201 });
   } catch (error) {
     return errorResponse("register", error);

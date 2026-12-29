@@ -3,6 +3,7 @@ import { errorResponse } from "@/lib/database";
 import { isDemoLogin } from "@/lib/demo";
 import { findLogin } from "@/lib/login";
 import { OTP_MAX_ATTEMPTS, verifyOtp } from "@/lib/otp";
+import { anotherTry, BAD_OTP, latestCode, recordTry, tooManyTries, wrongCode } from "@/lib/otpCodes";
 import { pinProblem, savePin } from "@/lib/pin";
 import { clearLimits, perAddress, takeLimits, tooManyRequests } from "@/lib/rateLimit";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
@@ -32,29 +33,15 @@ export async function POST(request: Request) {
     if (!profile) return Response.json({ error: BAD_OTP }, { status: 400 });
     const sidhId = profile.sidh_id;
 
-    // Only the newest code counts; requesting another replaces the previous one.
-    // All columns, because "purpose" is missing until the Phase 7 migration is run.
-    const { data: otp, error: otpError } = await supabaseAdmin
-      .from("otp_verifications")
-      .select("*")
-      .eq("sidh_id", sidhId)
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    if (otpError) throw new Error(otpError.message);
-
-    if (!otp || otp.verified || new Date(otp.expires_at).getTime() <= Date.now()) {
-      return Response.json({ error: BAD_OTP }, { status: 400 });
-    }
+    const otp = await latestCode(sidhId);
+    if (!otp) return Response.json({ error: BAD_OTP }, { status: 400 });
     // A reset code was sent without checking a PIN, so it is only good for setting one. Its failures
     // all look the same, so they do not show whether the account exists.
     const isReset = otp.purpose === "reset";
     if (isReset && (body.new_pin === undefined || otp.attempts >= OTP_MAX_ATTEMPTS)) {
       return Response.json({ error: BAD_OTP }, { status: 400 });
     }
-    if (otp.attempts >= OTP_MAX_ATTEMPTS) {
-      return Response.json({ error: "Too many wrong attempts. Request a new OTP." }, { status: 429 });
-    }
+    if (otp.attempts >= OTP_MAX_ATTEMPTS) return tooManyTries();
 
     const matches = verifyOtp(sidhId, code, otp.otp_code_hash);
     if (isReset && matches) {
@@ -62,26 +49,8 @@ export async function POST(request: Request) {
       if (problem) return Response.json({ error: problem }, { status: 400 });
     }
 
-    // Apply only if the row is unchanged since we read it, so parallel requests
-    // cannot get extra guesses or use the same code twice.
-    const { data: updated, error: updateError } = await supabaseAdmin
-      .from("otp_verifications")
-      .update(matches ? { verified: true } : { attempts: otp.attempts + 1 })
-      .eq("id", otp.id)
-      .eq("attempts", otp.attempts)
-      .eq("verified", false)
-      .select("id");
-    if (updateError) throw new Error(updateError.message);
-    if (updated.length === 0) {
-      return Response.json({ error: "Another attempt is in progress. Please try again." }, { status: 409 });
-    }
-    if (!matches && isReset) return Response.json({ error: BAD_OTP }, { status: 400 });
-    if (!matches) {
-      return Response.json(
-        { error: "Incorrect OTP.", attempts_remaining: OTP_MAX_ATTEMPTS - otp.attempts - 1 },
-        { status: 401 },
-      );
-    }
+    if (!(await recordTry(otp, matches))) return anotherTry();
+    if (!matches) return isReset ? Response.json({ error: BAD_OTP }, { status: 400 }) : wrongCode(otp);
 
     if (isReset) {
       await savePin(profile.id, body.new_pin);
@@ -99,5 +68,3 @@ export async function POST(request: Request) {
     return errorResponse("verify-otp", error);
   }
 }
-
-const BAD_OTP = "This OTP is wrong or has expired. Check it, or request a new one.";

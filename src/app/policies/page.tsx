@@ -26,6 +26,7 @@ export default function PoliciesPage() {
             <li>One essential cookie keeps you logged in for up to 8 hours. There are no advertising or tracking cookies.</li>
             <li>Your text size, contrast and closed announcements are remembered only in your browser.</li>
             <li>Your agreement to these terms is recorded when you register. At login it is only checked on the page.</li>
+            <li>OTPs and the welcome message sent by email go through our email provider (Gmail), which receives your email address.</li>
             <li>Login codes sent by SMS and follow-up calls go through Twilio, which receives the mobile number.</li>
             <li>To stop misuse, a scrambled form of your network address is kept for up to about two days.</li>
             <li>Follow-up calls are logged with the number called, the time and the result.</li>

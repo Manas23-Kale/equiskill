@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "test:email": "node --import ./tests/hooks.mjs --test tests/email.test.ts",
     "setup:storage": "node scripts/setup-storage.ts"
   },
   "dependencies": {
@@ -14,6 +15,7 @@
     "lucide-react": "^1.96.0",
     "mammoth": "^1.13.1",
     "next": "16.5.3",
+    "nodemailer": "^11.4.1",
     "pdf-lib": "^1.17.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -24,6 +26,7 @@
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
+    "@types/nodemailer": "^8.0.2",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^10",

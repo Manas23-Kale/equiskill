@@ -3,8 +3,9 @@
 import { BookOpen, Briefcase, ClipboardCheck, type LucideIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState, type ComponentProps, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { BrandLogo } from "@/components/BrandLogo";
+import { CodeInput } from "@/components/CodeInput";
 import { Notice } from "@/components/ui";
 import { sendJson } from "@/lib/api";
 import type { Role } from "@/lib/auth";
@@ -27,7 +28,8 @@ const TITLES: Record<Step, string> = {
 
 interface OtpDetails {
   demoOtp: string | null;
-  sentTo: string | null;
+  phone: string | null;
+  email: string | null;
   settingPin: boolean;
   resendAt: number;
   expiresAt: number;
@@ -97,7 +99,8 @@ export function LoginFlow({ initialRole, demo }: { initialRole: Role | null; dem
     setResendIn(body.resend_after);
     setDetails({
       demoOtp: body.demo_otp ?? null,
-      sentTo: body.sms_sent_to ?? body.email_sent_to,
+      phone: body.sms_sent_to,
+      email: body.email_sent_to,
       settingPin,
       resendAt: Date.now() + body.resend_after * 1000,
       expiresAt: Date.now() + body.expires_in * 1000,
@@ -267,7 +270,7 @@ export function LoginFlow({ initialRole, demo }: { initialRole: Role | null; dem
               }}
               className="space-y-4"
             >
-              <p className="text-sm">We will send an OTP to the mobile number on record. You can then choose a new PIN.</p>
+              <p className="text-sm">We will send an OTP to your registered email or mobile number. You can then choose a new PIN.</p>
               {idField}
               {errorBox}
               <button type="submit" className="btn-accent w-full" disabled={busy}>{busy ? "Please wait" : "Send OTP"}</button>
@@ -288,10 +291,12 @@ export function LoginFlow({ initialRole, demo }: { initialRole: Role | null; dem
               )}
               {!details.demoOtp && (
                 <p className="text-sm" role="status">
-                  {details.sentTo ? (
-                    <>An OTP was sent to <strong>{details.sentTo}</strong>. It can take a minute to arrive.</>
+                  {details.email ? (
+                    <>OTP sent to your registered email <strong className="break-all">{details.email}</strong> (check spam/promotions if not in inbox).</>
+                  ) : details.phone ? (
+                    <>OTP sent to your registered mobile number <strong>{details.phone}</strong>. It can take a minute to arrive.</>
                   ) : (
-                    "If this account has a mobile number on record, an OTP has been sent to it."
+                    "If this account exists, an OTP has been sent to its registered email or mobile number (check spam/promotions if not in inbox)."
                   )}
                 </p>
               )}
@@ -323,28 +328,6 @@ export function LoginFlow({ initialRole, demo }: { initialRole: Role | null; dem
           )}
         </div>
       </div>
-    </div>
-  );
-}
-
-/** Six digits, used for PINs and OTPs. */
-function CodeInput(props: { id: string; label: string; onValue: (value: string) => void; invalid?: boolean } & ComponentProps<"input">) {
-  const { id, label, onValue, invalid, ...input } = props;
-  return (
-    <div>
-      <label htmlFor={id} className="text-sm font-semibold">{label}</label>
-      <input
-        {...input}
-        id={id}
-        className="field mt-1 text-lg tracking-[0.3em]"
-        onChange={(event) => onValue(event.target.value.replace(/\D/g, ""))}
-        inputMode="numeric"
-        pattern="\d{6}"
-        title="6 digits"
-        maxLength={6}
-        required
-        aria-invalid={invalid || undefined}
-      />
     </div>
   );
 }

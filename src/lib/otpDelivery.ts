@@ -1,5 +1,8 @@
 import "server-only";
+import { otpEmail, type OtpPurpose } from "@/lib/emails";
 import { maskEmail, maskPhone } from "@/lib/format";
+import { sendEmail, smtpIsOn } from "@/lib/mailer";
+import { OTP_TTL_SECONDS } from "@/lib/otp";
 import { twilioClient } from "@/lib/twilio";
 
 // To add a way of sending codes, write an OtpProvider and list it below under a name. Then set
@@ -7,32 +10,42 @@ import { twilioClient } from "@/lib/twilio";
 
 export interface OtpProvider {
   /** Resolves once the provider accepts the message, and throws otherwise. */
-  send(to: string, message: string): Promise<void>;
+  send(to: string, code: string, purpose: OtpPurpose): Promise<void>;
 }
 
+const DEFAULT_TEXT = "{code} is your EquiSkill login code. It expires in 5 minutes. Do not share it.";
+
 const twilioSms: OtpProvider = {
-  async send(to, message) {
+  async send(to, code) {
     const from = process.env.TWILIO_SMS_FROM;
     const client = twilioClient();
     if (!client || !from) throw new Error("Twilio SMS is not configured.");
+    // Indian SMS rules (DLT) need the text to match the registered template exactly.
+    const template = process.env.OTP_SMS_TEXT?.includes("{code}") ? process.env.OTP_SMS_TEXT : DEFAULT_TEXT;
     await client.messages.create({
       to,
-      body: message,
+      body: template.replace("{code}", code),
       // A Messaging Service ID starts with MG; anything else is a sender number or name.
       ...(from.startsWith("MG") ? { messagingServiceSid: from } : { from }),
     });
   },
 };
 
-const SMS_PROVIDERS: Record<string, OtpProvider> = { twilio: twilioSms };
-// No email service is connected yet.
-const EMAIL_PROVIDERS: Record<string, OtpProvider> = {};
+const smtpEmail: OtpProvider = {
+  send: (to, code, purpose) => sendEmail(to, otpEmail(code, purpose, OTP_TTL_SECONDS / 60)),
+};
 
+const SMS_PROVIDERS = new Map([["twilio", twilioSms]]);
+const EMAIL_PROVIDERS = new Map([["smtp", smtpEmail]]);
+
+const smsProvider = () => SMS_PROVIDERS.get(process.env.OTP_SMS_PROVIDER?.trim() ?? "");
+/** Left blank, email is used as soon as an SMTP login is set. */
+const emailProvider = () => EMAIL_PROVIDERS.get(process.env.OTP_EMAIL_PROVIDER?.trim() || (smtpIsOn() ? "smtp" : ""));
+
+export const smsIsOn = () => smsProvider() !== undefined;
+export const emailOtpIsOn = () => emailProvider() !== undefined;
 /** Whether an OTP provider is connected. When it is, every real login needs an OTP as well as a PIN. */
-export const otpIsOn = () =>
-  Object.hasOwn(SMS_PROVIDERS, process.env.OTP_SMS_PROVIDER ?? "") || Object.hasOwn(EMAIL_PROVIDERS, process.env.OTP_EMAIL_PROVIDER ?? "");
-
-const DEFAULT_TEXT = "{code} is your EquiSkill login code. It expires in 5 minutes. Do not share it.";
+export const otpIsOn = () => smsIsOn() || emailOtpIsOn();
 
 interface Recipient {
   primary_phone: string | null;
@@ -48,23 +61,21 @@ export interface OtpChannel {
 
 /** The ways this person can receive a code now, in the order to try them. */
 export function otpChannels({ primary_phone: phone, email }: Recipient): OtpChannel[] {
-  const sms = SMS_PROVIDERS[process.env.OTP_SMS_PROVIDER ?? ""];
-  const mail = EMAIL_PROVIDERS[process.env.OTP_EMAIL_PROVIDER ?? ""];
+  const sms = smsProvider();
+  const mail = emailProvider();
   const channels: OtpChannel[] = [];
   if (sms && phone && /^\+91[6-9]\d{9}$/.test(phone)) {
     channels.push({ name: "sms", to: phone, masked: maskPhone(phone) ?? "", provider: sms });
   }
-  if (mail) channels.push({ name: "email", to: email, masked: maskEmail(email), provider: mail });
+  if (mail && email) channels.push({ name: "email", to: email, masked: maskEmail(email), provider: mail });
   return channels;
 }
 
 /** Tries each channel until one accepts the code. Returns that channel, or null if none did. */
-export async function sendOtp(channels: OtpChannel[], code: string): Promise<OtpChannel | null> {
-  // Indian SMS rules (DLT) need the text to match the registered template exactly.
-  const template = process.env.OTP_SMS_TEXT?.includes("{code}") ? process.env.OTP_SMS_TEXT : DEFAULT_TEXT;
+export async function sendOtp(channels: OtpChannel[], code: string, purpose: OtpPurpose): Promise<OtpChannel | null> {
   for (const channel of channels) {
     try {
-      await channel.provider.send(channel.to, (channel.name === "sms" ? template : DEFAULT_TEXT).replace("{code}", code));
+      await channel.provider.send(channel.to, code, purpose);
       return channel;
     } catch (error) {
       // Provider errors can quote the message or the number, so long digit runs are never logged.

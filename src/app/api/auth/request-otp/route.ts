@@ -1,26 +1,21 @@
+import { after } from "next/server";
 import { createSession, PORTAL_PATHS, type Session } from "@/lib/auth";
 import { errorResponse, SetupError } from "@/lib/database";
 import { isDemoLogin } from "@/lib/demo";
 import { maskEmail } from "@/lib/format";
 import { findLogin, typedMobile, type LoginProfile } from "@/lib/login";
-import { generateOtp, hashOtp, OTP_TTL_SECONDS } from "@/lib/otp";
-import { otpChannels, otpIsOn, sendOtp, type OtpChannel } from "@/lib/otpDelivery";
+import { OTP_TTL_SECONDS } from "@/lib/otp";
+import { RESEND_SECONDS, saveCode, sendCode, waitForId } from "@/lib/otpCodes";
+import { otpChannels, otpIsOn } from "@/lib/otpDelivery";
 import { pinMatches } from "@/lib/pin";
 import { clearLimits, hashedKey, perAddress, takeLimits, tooManyRequests } from "@/lib/rateLimit";
-import { supabaseAdmin } from "@/lib/supabaseAdmin";
 
-const RESEND_SECONDS = 60;
 const WINDOW_SECONDS = 15 * 60;
 const DAY_SECONDS = 24 * 60 * 60;
 const MAX_PIN_TRIES = 5;
 const MAX_PIN_TRIES_DAILY = 20;
-// Every new code brings 5 more guesses, so cap how many codes one ID can request.
-const MAX_PER_ID = 10;
-const MAX_PER_ID_DAILY = 30;
 // Generous, because a training centre may share one address.
 const MAX_PER_ADDRESS = 60;
-// Limits the bill if someone abuses the form.
-const DEFAULT_DAILY_LIMIT = 1000;
 
 // One answer for a wrong ID, role or PIN, so nobody can find out who has an account.
 const NO_MATCH =
@@ -115,8 +110,15 @@ async function sendResetCode(profile: LoginProfile | null): Promise<Response> {
     );
   }
   if (profile) {
-    const channels = otpChannels(profile);
-    if (channels.length > 0 && !(await waitForId(profile.sidh_id))) await sendCode(profile, channels, "reset");
+    // Sent after the reply, because waiting for the mail server would show that the account exists.
+    after(async () => {
+      try {
+        const channels = otpChannels(profile);
+        if (channels.length > 0 && !(await waitForId(profile.sidh_id))) await sendCode(profile, channels, "reset");
+      } catch (error) {
+        console.error("[request-otp] reset:", error instanceof Error ? error.message : "unknown error");
+      }
+    });
   }
   return reply({ resend_after: RESEND_SECONDS });
 }
@@ -126,48 +128,3 @@ const reply = (details: object) =>
     { success: true, expires_in: OTP_TTL_SECONDS, sms_sent_to: null, email_sent_to: null, ...details },
     { headers: { "Cache-Control": "no-store" } },
   );
-
-async function saveCode(profile: LoginProfile, purpose: "login" | "reset") {
-  const code = generateOtp();
-  const { data, error } = await supabaseAdmin
-    .from("otp_verifications")
-    .insert({
-      sidh_id: profile.sidh_id,
-      email: profile.email,
-      otp_code_hash: hashOtp(profile.sidh_id, code),
-      expires_at: new Date(Date.now() + OTP_TTL_SECONDS * 1000).toISOString(),
-      // Left out for logins, so demo logins work before the Phase 7 migration is run.
-      ...(purpose === "reset" && { purpose }),
-    })
-    .select("id")
-    .single();
-  if (error) throw new Error(error.message);
-  return { id: data.id as string, code };
-}
-
-/** The code itself goes only to the provider: never into a response or a log. */
-async function sendCode(profile: LoginProfile, channels: OtpChannel[], purpose: "login" | "reset") {
-  const { id, code } = await saveCode(profile, purpose);
-  const sentBy = await sendOtp(channels, code);
-  if (!sentBy) {
-    // Only the newest code works, so remove this one: a code that did arrive earlier stays usable.
-    await supabaseAdmin.from("otp_verifications").delete().eq("id", id);
-    return null;
-  }
-  const column = sentBy.name === "sms" ? "sms_sent" : "email_sent";
-  const { error } = await supabaseAdmin.from("otp_verifications").update({ [column]: true }).eq("id", id);
-  if (error) console.error("[request-otp] could not record the delivery:", error.message);
-  return sentBy;
-}
-
-/** Seconds until this ID may have another code, or 0. */
-async function waitForId(sidhId: string): Promise<number> {
-  const wait = await takeLimits([
-    { key: `otp-resend:${sidhId}`, max: 1, seconds: RESEND_SECONDS },
-    { key: `otp-id:${sidhId}`, max: MAX_PER_ID, seconds: WINDOW_SECONDS },
-    { key: `otp-id-day:${sidhId}`, max: MAX_PER_ID_DAILY, seconds: DAY_SECONDS },
-    { key: "otp-sent-day", max: Number(process.env.OTP_DAILY_LIMIT) || DEFAULT_DAILY_LIMIT, seconds: DAY_SECONDS },
-  ]);
-  if (wait === null) throw new SetupError();
-  return wait;
-}

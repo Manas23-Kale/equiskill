@@ -36,7 +36,7 @@ Take a backup, then run these in the Supabase SQL Editor. Each is safe to run ag
 `phase5_demo_data.sql` and `phase9_demo_data.sql` are optional sample data for the demo. Do not run them for real use.
 
 **Create a real reviewer.** Demo reviewers stop working at cutover, and reviewers cannot register themselves. Use the
-reviewer's own mobile number, because the OTP goes there. They set their PIN with "Forgot your PIN, or never set one?" on the login page:
+reviewer's own mobile number and email, because the OTP goes there. They set their PIN with "Forgot your PIN, or never set one?" on the login page:
 
 ```sql
 insert into public.profiles (sidh_id, role, full_name, email, primary_phone)
@@ -49,7 +49,7 @@ values ('REV-0001', 'admin', 'Full Name', 'name@example.com', '+91XXXXXXXXXX');
 
 The demo used these keys, and old deployments still hold them. Collect the new values first, then deploy (3b), then revoke the old ones (3c).
 
-- [ ] `OTP_HASH_SECRET`: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. This logs everyone out. PINs are hashed with it too unless `PIN_HASH_SECRET` is set. **To keep existing PINs, first set `PIN_HASH_SECRET` to the current `OTP_HASH_SECRET`, then change `OTP_HASH_SECRET`.** Deploy both together. If the old secret has leaked, use a new value for both: everyone then resets their PIN by SMS
+- [ ] `OTP_HASH_SECRET`: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. This logs everyone out. PINs are hashed with it too unless `PIN_HASH_SECRET` is set. **To keep existing PINs, first set `PIN_HASH_SECRET` to the current `OTP_HASH_SECRET`, then change `OTP_HASH_SECRET`.** Deploy both together. If the old secret has leaked, use a new value for both: everyone then resets their PIN by OTP
 - [ ] `SUPABASE_SERVICE_ROLE_KEY`: create a new secret key in Supabase, Project Settings, API Keys
 - [ ] `NEXT_PUBLIC_SUPABASE_ANON_KEY`: change it too if you disable the legacy keys
 - [ ] Database password: Supabase, Database settings. Only `DATABASE_URL` uses it, and the website does not
@@ -74,6 +74,8 @@ vercel env add PIN_HASH_SECRET production        # see 3a
 vercel env add PRIVACY_CONTACT_EMAIL production  # a shared inbox
 vercel env add APP_BASE_URL production           # https://equiskill-red.vercel.app
 vercel env add OTP_SMS_PROVIDER production       # twilio
+vercel env add SMTP_USER production              # see "Email by Gmail" below
+vercel env add SMTP_PASS production
 vercel env add TWILIO_SMS_FROM production        # Messaging Service ID (MG...) or sender header
 vercel env add PROOF_STORAGE_BUCKET production   # proof-documents
 
@@ -135,7 +137,7 @@ curl -s $SITE/ | grep -c "Demonstration project"
 
 Then, by hand:
 
-- [ ] The reviewer sets a PIN by SMS, logs out, then logs in with the PIN and an OTP
+- [ ] The reviewer sets a PIN by OTP, logs out, then logs in with the PIN and an OTP
 - [ ] Register a test candidate on your own phone, log in, and turn on follow-up calls under Skills and certificates
 - [ ] Attach a PDF. The candidate and the reviewer can both open it
 - [ ] Register a test employer, log in and upload a document. The reviewer opens it and approves the company
@@ -150,8 +152,10 @@ Then, by hand:
 | What you see | Likely cause |
 |---|---|
 | "We cannot send an OTP to this account" | The number on record is not an Indian mobile |
-| "OTP delivery is not connected yet" | `OTP_SMS_PROVIDER` is not set, or was set without a redeploy |
-| People get in with a PIN and no OTP | `OTP_SMS_PROVIDER` is not set. Set it before holding real records |
+| "OTP delivery is not connected yet" | Neither `OTP_SMS_PROVIDER` nor `SMTP_USER` and `SMTP_PASS` is set, or they were set without a redeploy |
+| "SMTP failed (EAUTH, 535)" in the logs | `SMTP_USER` or `SMTP_PASS` is wrong. Gmail needs an app password |
+| People get in with a PIN and no OTP | Neither SMS nor email is connected. Connect one before holding real records |
+| "Log in once with an OTP sent to your mobile number" | Sharing a number and follow-up calls need an SMS OTP. An email OTP does not prove who owns the phone |
 | "The OTP could not be sent" | The provider refused it. Vercel logs show its error code, never the OTP |
 | Accepted, but no SMS arrives | The text or sender does not match DLT. See the message log in Twilio |
 | Calls stay at Queued | `APP_BASE_URL` is wrong, or the log shows "signature rejected". "Refresh call log" asks Twilio directly |
@@ -173,7 +177,18 @@ Then, by hand:
 | Live follow-up calls | 60 an hour |
 | PDF reports | 60 in 10 minutes per network address |
 
-## Adding email OTPs later
+## Email by Gmail
 
-Write an `OtpProvider` in `src/lib/otpDelivery.ts`, add it to `EMAIL_PROVIDERS`, and set `OTP_EMAIL_PROVIDER` to its name.
-Email is then used when SMS fails or no mobile number is on record. The login routes need no change.
+Email carries login, registration and PIN reset OTPs, and the welcome email with the registration ID.
+
+1. Turn on 2-Step Verification for the sending Gmail account, then create an app password at <https://myaccount.google.com/apppasswords>
+2. In Vercel, set `SMTP_USER` to the Gmail address and `SMTP_PASS` to the app password. `SMTP_HOST`, `SMTP_PORT` and `SMTP_SECURE` default to Gmail's values, and `SMTP_FROM` is optional
+3. Set `APP_BASE_URL`, so the welcome email links to the right login page, and `OTP_DAILY_LIMIT=300`, because Gmail limits daily sending
+4. Redeploy, then register with your own email address and log in
+
+Once email is on:
+
+- Every real login needs a PIN and an OTP. Someone whose email on record is wrong cannot log in until it is corrected
+- Reviewers can log in, and set their first PIN with "Forgot your PIN, or never set one?"
+- With SMS on as well, login codes go by SMS first, and by email when that fails
+- `npm run test:email` checks these flows without sending anything
