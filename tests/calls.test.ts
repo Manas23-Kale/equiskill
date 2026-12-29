@@ -10,6 +10,8 @@ type Call = Record<string, string>;
 const database = createFakeDatabase();
 const calls: Call[] = [];
 let failure: Error | null = null;
+/** Refuses a request that holds this parameter, as a trial account does. */
+let refused: string | null = null;
 let cookie = "";
 Object.assign(globalThis, {
   fakeSupabase: database.client,
@@ -18,6 +20,9 @@ Object.assign(globalThis, {
     calls: {
       create: async (call: Call) => {
         if (failure) throw failure;
+        if (refused && refused in call) {
+          throw Object.assign(new Error("Invalid or disallowed parameters provided"), { status: 400, code: 21000, moreInfo: "https://www.twilio.com/docs/errors/21000" });
+        }
         calls.push(call);
         return { sid: "CA1", status: "queued" };
       },
@@ -25,7 +30,8 @@ Object.assign(globalThis, {
   }),
 });
 const network = mock.method(globalThis, "fetch", () => assert.fail("a test used the network"));
-mock.method(console, "error", () => {});
+const logs: string[] = [];
+for (const level of ["warn", "error"] as const) mock.method(console, level, (...parts: unknown[]) => void logs.push(parts.join(" ")));
 
 Object.assign(process.env, {
   OTP_HASH_SECRET: "test-secret", TWILIO_ACCOUNT_SID: "ACtest", TWILIO_AUTH_TOKEN: "test", TWILIO_PHONE_NUMBER: "+15005550006",
@@ -33,6 +39,7 @@ Object.assign(process.env, {
   TWILIO_VOICE_TEMPLATE_URL: "https://example.com/voice.xml",
 });
 const { POST } = await import("../src/app/api/admin/call-followup/route");
+const voice = await import("../src/app/api/webhooks/twilio-voice/route");
 const { createSession } = await import("../src/lib/auth");
 const { callTwiml, defaultMessage, MAX_CALL_MESSAGE, SECONDARY_MESSAGES } = await import("../src/lib/callScripts");
 
@@ -54,6 +61,9 @@ beforeEach(async () => {
   for (const rows of Object.values(database.tables)) rows.length = 0;
   calls.length = 0;
   failure = null;
+  refused = null;
+  logs.length = 0;
+  delete process.env.APP_BASE_URL;
   process.env.DEMO_MODE = "false";
   for (const [id, sidh_id, full_name] of [[REAL, "REG-1", "Smt. Asha Rao"], [DEMO, "DEMO-CANDIDATE", "Demo Person"]]) {
     database.tables.candidate_outcomes.push({ id, profile_id: id, profile: { sidh_id, full_name, primary_phone: "+919811111111", secondary_phone: "+919811111112" } });
@@ -145,4 +155,59 @@ test("a failed call keeps its message, and no consent or no reviewer means no ca
   assert.equal((await call()).status, 403);
   assert.equal(calls.length, 0);
   assert.equal(network.mock.callCount(), 0);
+});
+
+test("with a public address, only parameters a trial account allows are sent", async () => {
+  process.env.APP_BASE_URL = "https://equiskill.example";
+  await call({ message: `Tom & "Jerry" <Hangup/>\nसोमवार`, language: "hi-IN" });
+  assert.deepEqual(Object.keys(calls[0]).sort(), ["from", "statusCallback", "to", "url"]);
+  assert.match(calls[0].url, /^https:\/\/equiskill\.example\/api\/webhooks\/twilio-voice\?id=/);
+  assert.doesNotMatch(decodeURIComponent(calls[0].url), /Tom|9811/, "no message or number in the address");
+
+  for (const [method, handler] of [["GET", voice.GET], ["POST", voice.POST]] as const) {
+    const response = await handler(new Request(calls[0].url, { method }));
+    assert.match(response.headers.get("content-type") ?? "", /^text\/xml/);
+    assert.equal(
+      await response.text(),
+      '<Response><Pause length="1"/><Say language="hi-IN">Tom &amp; &quot;Jerry&quot; &lt;Hangup/&gt;\nसोमवार</Say></Response>',
+    );
+  }
+});
+
+test("the message address works only when signed, and only for an hour", async () => {
+  process.env.APP_BASE_URL = "https://equiskill.example";
+  await call({ message: "Hi" });
+  const get = async (change: (url: URL) => void) => {
+    const url = new URL(calls[0].url);
+    change(url);
+    return (await voice.GET(new Request(url))).status;
+  };
+  assert.equal(await get(() => {}), 200);
+  assert.equal(await get((url) => url.searchParams.delete("sig")), 403);
+  assert.equal(await get((url) => url.searchParams.set("sig", "x".repeat(43))), 403);
+  assert.equal(await get((url) => url.searchParams.set("id", REAL)), 403, "a signature fits one call only");
+  lastLog().created_at = new Date(Date.now() - 61 * 60 * 1000).toISOString();
+  assert.equal(await get(() => {}), 404);
+});
+
+test("a refused StatusCallback is dropped, and a refusal is logged with Twilio's code and link", async () => {
+  process.env.APP_BASE_URL = "https://equiskill.example";
+  refused = "statusCallback";
+  assert.equal((await call({ message: "Hi" })).status, 200);
+  assert.deepEqual(Object.keys(calls[0]).sort(), ["from", "to", "url"]);
+
+  refused = "url";
+  logs.length = 0;
+  const reply = await call({ message: "Hi" });
+  assert.equal(reply.status, 502);
+  assert.match(reply.body.error, /disallowed parameters provided \(Twilio code 21000\)/);
+  assert.match(logs.at(-1) ?? "", /"message":"Invalid or disallowed.*"code":21000,"more_info":"https:\/\/www\.twilio\.com\/docs\/errors\/21000"/);
+  assert.doesNotMatch(logs.join(), /9811111111|"Hi"/);
+
+  refused = null;
+  failure = Object.assign(new Error("The number +919811111111 is unverified."), { status: 400, code: 21219 });
+  logs.length = 0;
+  await call();
+  assert.equal(logs.length, 1, "other errors are not retried");
+  assert.match(logs[0], /The number \(number\) is unverified.*21219/);
 });

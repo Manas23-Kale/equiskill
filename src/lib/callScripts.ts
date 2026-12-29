@@ -53,3 +53,17 @@ export const cleanMessage = (text: string) =>
 
 export const callTwiml = (message: string, language: CallLanguage) =>
   `<Response><Pause length="1"/><Say language="${language}">${escapeMarkup(message)}</Say></Response>`;
+
+/** The note kept with a call: what happened, then the language and the words. */
+export const callNotes = (what: string, message: string, language: CallLanguage) =>
+  `${what.replace(/\s+/g, " ")}\nMessage, ${CALL_LANGUAGES[language]}: ${message}`;
+
+/** Reads the language and words back out of a note written by callNotes. */
+export function readCallNotes(notes: string | null): { message: string; language: CallLanguage } | null {
+  const script = notes?.slice(notes.indexOf("\n") + 1) ?? "";
+  for (const language of Object.keys(CALL_LANGUAGES) as CallLanguage[]) {
+    const start = `Message, ${CALL_LANGUAGES[language]}: `;
+    if (script.startsWith(start)) return { message: script.slice(start.length), language };
+  }
+  return null;
+}

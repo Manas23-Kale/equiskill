@@ -33,7 +33,7 @@ export function createFakeDatabase() {
     };
     const one = async () => ({ ...run(), data: run().data[0] ?? null });
     const add = (row: Row) => {
-      const saved = { id: randomUUID(), order: order++, attempts: 0, verified: false, email_sent: false, sms_sent: false, purpose: "login", ...row };
+      const saved = { id: randomUUID(), order: order++, created_at: new Date().toISOString(), attempts: 0, verified: false, email_sent: false, sms_sent: false, purpose: "login", ...row };
       rows.push(saved);
       return [saved];
     };

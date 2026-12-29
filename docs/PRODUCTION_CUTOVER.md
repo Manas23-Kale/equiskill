@@ -158,7 +158,8 @@ Then, by hand:
 | "Log in once with an OTP sent to your mobile number" | Sharing a number and follow-up calls need an SMS OTP. An email OTP does not prove who owns the phone |
 | "The OTP could not be sent" | The provider refused it. Vercel logs show its error code, never the OTP |
 | Accepted, but no SMS arrives | The text or sender does not match DLT. See the message log in Twilio |
-| Calls stay at Queued | `APP_BASE_URL` is wrong, or the log shows "signature rejected". "Refresh call log" asks Twilio directly |
+| "Invalid or disallowed parameters" on a call | A Twilio trial account. Set `APP_BASE_URL` and redeploy. If it still happens, upgrade the account. The log line has Twilio's code and link |
+| Calls stay at Queued | The call has not ended yet, `APP_BASE_URL` is wrong, or the log shows "signature rejected". "Refresh call log" asks Twilio directly |
 | "File storage is not available" | See `docs/STORAGE_SETUP.md` |
 | "Analytics is not set up yet" | Run `supabase/phase9_analytics.sql` |
 | "Outcome updates are not set up yet" | Run `supabase/phase10_outcome_updates.sql` |

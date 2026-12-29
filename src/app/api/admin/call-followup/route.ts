@@ -1,6 +1,7 @@
 import { denyUnlessRole, getSession } from "@/lib/auth";
+import { voiceUrl } from "@/lib/callLink";
 import {
-  CALL_LANGUAGES, callTwiml, cleanMessage, defaultMessage, isCallLanguage, MAX_CALL_MESSAGE, SECONDARY_MESSAGES,
+  callNotes, callTwiml, cleanMessage, defaultMessage, isCallLanguage, MAX_CALL_MESSAGE, SECONDARY_MESSAGES,
 } from "@/lib/callScripts";
 import { isMissingSchema } from "@/lib/database";
 import { demoIsOn, isDemoId } from "@/lib/demo";
@@ -102,10 +103,13 @@ export async function POST(request: Request) {
 
   const { full_name: name, sidh_id: sidhId } = outcome.profile;
   const message = contactType === "secondary" ? SECONDARY_MESSAGES[language] : custom || defaultMessage({ name, sidhId }, language);
-  // Kept with the call, so reviewers can check later what was said.
-  const script = `Message, ${CALL_LANGUAGES[language]}: ${message}`;
+  const what = simulated
+    ? "SIMULATED: demo record, no call was placed."
+    : overridePhone
+      ? "Live call to an override number."
+      : "Live call to the number on record.";
 
-  // Log before dialling, so no call can go unrecorded.
+  // Log before dialling, so no call can go unrecorded. Twilio then reads the message from this log.
   const { data: log, error: logError } = await supabaseAdmin
     .from("call_logs")
     .insert({
@@ -113,13 +117,7 @@ export async function POST(request: Request) {
       target_phone: targetPhone,
       contact_type: contactType,
       status: simulated ? "completed" : "queued",
-      notes: `${
-        simulated
-          ? "SIMULATED: demo record, no call was placed."
-          : overridePhone
-            ? "Live call to an override number."
-            : "Live call to the number on record."
-      }\n${script}`,
+      notes: callNotes(what, message, language),
     })
     .select("id, status")
     .single();
@@ -132,9 +130,10 @@ export async function POST(request: Request) {
   try {
     call = await placeCall(targetPhone, callTwiml(message, language), log.id);
   } catch (error) {
-    const reason = error instanceof Error ? error.message : "Unknown error";
-    console.error("[call-followup] Twilio:", reason);
-    await updateLog(log.id, { status: "failed", notes: `Call failed: ${reason}\n${script}` });
+    logTwilioError(error, voiceUrl(log.id) ? "To, From, Url" : "To, From, Twiml");
+    const code = (error as TwilioError | null)?.code;
+    const reason = `${error instanceof Error ? error.message : "Unknown error"}${code ? ` (Twilio code ${code})` : ""}`;
+    await updateLog(log.id, { status: "failed", notes: callNotes(`Call failed: ${reason}`, message, language) });
     return Response.json({ error: `The call could not be placed: ${reason}`, call_log_id: log.id }, { status: 502 });
   }
 
@@ -149,22 +148,44 @@ export async function POST(request: Request) {
   });
 }
 
+interface TwilioError {
+  message?: string;
+  status?: number;
+  code?: number;
+  moreInfo?: string;
+  details?: unknown;
+}
+
+/**
+ * Sends only what a Twilio trial account accepts: To, From, Url and StatusCallback. Trials refuse Twiml,
+ * StatusCallbackEvent and StatusCallbackMethod. Twilio then reports only the end of the call, and
+ * "Refresh call log" asks for the steps before that.
+ */
 async function placeCall(to: string, twiml: string, logId: string) {
   const from = process.env.TWILIO_PHONE_NUMBER;
   const client = twilioClient();
   if (!client || !from) throw new Error("Twilio is not configured.");
-  // Without a public address Twilio cannot report progress; "Refresh call log" still asks Twilio.
+  const url = voiceUrl(logId);
+  // Without a public address Twilio cannot fetch the words, so send them along. Only upgraded accounts allow that.
+  const basic = { to, from, ...(url ? { url } : { twiml }) };
   const statusCallback = publicUrl(`/api/webhooks/twilio-status?call_log_id=${logId}`);
-  return client.calls.create({
-    to,
-    from,
-    twiml,
-    ...(statusCallback && {
-      statusCallback,
-      statusCallbackMethod: "POST",
-      statusCallbackEvent: ["initiated", "ringing", "answered", "completed"],
-    }),
-  });
+  if (!statusCallback) return client.calls.create(basic);
+  try {
+    return await client.calls.create({ ...basic, statusCallback });
+  } catch (error) {
+    // Some trials are reported to refuse StatusCallback too. A refused request rings no phone, so trying again is safe.
+    const { status, message } = error as TwilioError;
+    if (status !== 400 || !/disallowed parameter/i.test(message ?? "")) throw error;
+    logTwilioError(error, "To, From, Url, StatusCallback; trying again without StatusCallback");
+    return client.calls.create(basic);
+  }
+}
+
+/** Everything Twilio says about a failure, except phone numbers. */
+function logTwilioError(error: unknown, sent: string) {
+  const { message, status, code, moreInfo, details } = (error ?? {}) as TwilioError;
+  const text = JSON.stringify({ message, code, more_info: moreInfo, http_status: status, details, sent });
+  console.error("[call-followup] Twilio:", text.replace(/\+?\d{10,}/g, "(number)"));
 }
 
 /** The call has already happened or failed, so a logging problem must not hide that result. */
