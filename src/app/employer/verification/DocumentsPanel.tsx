@@ -78,7 +78,7 @@ export function DocumentsPanel({ documents, canChange, storageOn, demo }: Props)
         <form onSubmit={add} aria-label="Add a legal document" className="space-y-3">
           {demo && (
             <Notice tone="warn" title="This is a demonstration. Do not upload real documents.">
-              <p>Anyone using the shared demo reviewer login can open files added here.</p>
+              <p>Anyone using the shared demo employer login can open the demo company&apos;s files.</p>
             </Notice>
           )}
           <SelectField label="Document type" name="document_type" options={Object.entries(COMPANY_DOCUMENTS)} required />

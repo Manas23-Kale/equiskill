@@ -5,7 +5,7 @@
  *
  * Run supabase/schema.sql first. Safe to re-run: every row has a fixed ID and
  * existing rows are skipped, so real signups and later edits are never touched.
- * Only the three demo logins are refreshed, from SEED_DEMO_EMAIL / SEED_DEMO_PHONE.
+ * Only the two demo logins are refreshed, from SEED_DEMO_EMAIL / SEED_DEMO_PHONE.
  *
  * All people, companies and training centres are fictional. Seeded phones start
  * with +91 0 (never a valid Indian number) and emails use example.com, so the
@@ -317,7 +317,7 @@ function buildState(config: StateConfig, stateIndex: number) {
   return { companies, jobs, profiles, outcomes };
 }
 
-/** One login per portal, reachable through the optional SEED_DEMO_* variables. */
+/** One candidate and one employer login, reachable through the optional SEED_DEMO_* variables. */
 function buildDemoLogins(employerCompanyId: string) {
   const email = process.env.SEED_DEMO_EMAIL?.trim();
   const phone = process.env.SEED_DEMO_PHONE?.trim();
@@ -327,7 +327,6 @@ function buildDemoLogins(employerCompanyId: string) {
   const logins = [
     { role: "candidate", name: "Demo Candidate" },
     { role: "employer", name: "Demo Employer" },
-    { role: "admin", name: "Demo Reviewer" },
   ];
   const profiles: Row[] = logins.map(({ role, name }, i) => ({
     id: stableId(`login:${role}`),

@@ -190,7 +190,7 @@ export function CallDialog(props: { target: CallTarget; allowOverride: boolean; 
             <p>
               {overrideNumber
                 ? "This will place a live call through Twilio, unless this is a sample person."
-                : "A valid number gets a live call through Twilio. Calls to sample people, and from demo logins, are simulated."}
+                : "A valid number gets a live call through Twilio. Calls to sample people are simulated."}
             </p>
           </Notice>
           <div>
@@ -217,7 +217,7 @@ export function CallDialog(props: { target: CallTarget; allowOverride: boolean; 
               </Notice>
             ) : step.simulated ? (
               <Notice title="SIMULATED">
-                <p>No phone rang, because this is a sample record or a demo login. The simulated call and its message were logged.</p>
+                <p>No phone rang, because this is a sample record. The simulated call and its message were logged.</p>
               </Notice>
             ) : (
               <Notice tone="good" title="LIVE">

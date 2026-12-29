@@ -129,16 +129,18 @@ test("a secondary contact hears only the standard message", async () => {
   assert.equal(calls.length, 1);
 });
 
-test("demo mode: sample people and demo reviewers never cause a real call", async () => {
+test("demo mode: sample people never cause a real call, and the old demo reviewer is locked out", async () => {
   process.env.DEMO_MODE = "true";
   const sample = await call({ candidate_outcome_id: DEMO, message: "Hi" });
   const redirected = await call({ candidate_outcome_id: DEMO, override_phone: "+919876543210" });
-  await loginAs("DEMO-ADMIN");
-  const demoReviewer = await call({ message: "Hi", override_phone: "+919876543210" });
-  for (const reply of [sample, redirected, demoReviewer]) assert.deepEqual([reply.status, reply.body.simulated], [200, true]);
+  for (const reply of [sample, redirected]) assert.deepEqual([reply.status, reply.body.simulated], [200, true]);
   assert.equal((await call({ override_phone: "+15551234567" })).status, 400);
   assert.equal(calls.length, 0);
-  assert.match(String(lastLog().notes), /^SIMULATED: .*\nMessage, English \(India\): Hi$/);
+  assert.match(String(lastLog().notes), /^SIMULATED: .*\nMessage, English \(India\): Hello Demo/);
+
+  await loginAs("DEMO-ADMIN");
+  assert.equal((await call({ override_phone: "+919876543210" })).status, 401, "a session from before the removal is dead");
+  assert.equal(calls.length, 0);
 
   await loginAs("REV-1");
   assert.equal((await call()).body.simulated, false, "a real reviewer can still call a real person");

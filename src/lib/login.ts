@@ -22,7 +22,7 @@ export const typedMobile = (value: unknown): string | null =>
  * Finds the profile for { sidh_id, role? }. With a role, sidh_id may also be a
  * 10-digit mobile number, and a profile with another role counts as not found.
  * So does a number shared by several accounts, because picking one could be wrong.
- * Sample people cannot log in, except the three demo logins while they are open.
+ * Sample people cannot log in, except the two demo logins while they are open.
  * Never send the SIDH ID found from a mobile number back to the browser.
  */
 export async function findLogin(body: { sidh_id?: unknown; role?: unknown } | null): Promise<LoginProfile | null> {

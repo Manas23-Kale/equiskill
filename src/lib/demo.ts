@@ -7,5 +7,5 @@ export const demoIsOn = () => process.env.DEMO_MODE === "true";
 /** Seeded sample people. Real SIDH and registration IDs never start like this. */
 export const isDemoId = (sidhId: string) => sidhId.startsWith("DEMO-");
 
-/** The only accounts that get a code on screen. Other sample people cannot log in. */
-export const isDemoLogin = (sidhId: string) => ["DEMO-CANDIDATE", "DEMO-EMPLOYER", "DEMO-ADMIN"].includes(sidhId);
+/** The only accounts that get a code on screen. Other sample people cannot log in, and there is no demo reviewer. */
+export const isDemoLogin = (sidhId: string) => ["DEMO-CANDIDATE", "DEMO-EMPLOYER"].includes(sidhId);

@@ -13,7 +13,7 @@ const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const INDIAN_MOBILE = /^\+91[6-9]\d{9}$/;
 // Seeded numbers: +91 followed by 0 can never connect.
 const PLACEHOLDER_PHONE = /^\+910\d{9}$/;
-// Limits the bill, and nuisance calls while the demo reviewer login is open.
+// Limits the bill, and nuisance calls.
 const MAX_LIVE_CALLS_PER_HOUR = 60;
 
 interface OutcomeWithPhones {
@@ -88,7 +88,7 @@ export async function POST(request: Request) {
   if (!isPlaceholder && !INDIAN_MOBILE.test(targetPhone)) {
     return Response.json({ error: `The ${contactType} phone number on record is not callable.` }, { status: 422 });
   }
-  // Anyone can use the demo reviewer login, so it must never ring a real phone. Nor may a sample person.
+  // A sample person, or a demo login, must never cause a real phone to ring.
   const isDemoCall = demoIsOn() && (isDemoId(outcome.profile.sidh_id) || isDemoId((await getSession())?.sidh_id ?? ""));
   const simulated = isDemoCall || isPlaceholder;
 

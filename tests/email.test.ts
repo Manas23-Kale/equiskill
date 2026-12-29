@@ -197,7 +197,7 @@ test("SMTP failing: a clear error, and no usable code left behind", async () => 
 });
 
 test("demo logins work in demo mode without any email, and are refused outside it", async () => {
-  for (const [sidh_id, role] of [["DEMO-CANDIDATE", "candidate"], ["DEMO-EMPLOYER", "employer"], ["DEMO-ADMIN", "admin"]]) {
+  for (const [sidh_id, role] of [["DEMO-CANDIDATE", "candidate"], ["DEMO-EMPLOYER", "employer"]]) {
     database.addProfile({ sidh_id, role, email: "demo@example.com" });
     process.env.DEMO_MODE = "true";
     const reply = await post(requestOtp, { sidh_id, role });
@@ -209,6 +209,23 @@ test("demo logins work in demo mode without any email, and are refused outside i
   process.env.DEMO_MODE = "true";
   assert.equal("demo_otp" in (await post(requestOtp, login)).body, false, "real accounts never see a code");
   assert.deepEqual(sent.map((email) => email.to.address), ["manas@gmail.com"]);
+});
+
+test("there is no demo reviewer login, even in demo mode with the old row still there", async () => {
+  process.env.DEMO_MODE = "true";
+  const old = { sidh_id: "DEMO-ADMIN", role: "admin" };
+  database.addProfile({ ...old, email: "demo@example.com" }, pinHash);
+  assert.equal((await post(requestOtp, old)).status, 400);
+  assert.equal((await post(requestOtp, { ...old, pin: PIN })).status, 401);
+  await post(requestOtp, { ...old, forgot_pin: true });
+  await finish();
+  assert.equal((await post(verifyOtp, { ...old, otp_code: "123456" })).status, 400);
+  assert.deepEqual([database.tables.otp_verifications.length, sent.length, cookies.length], [0, 0, 0]);
+
+  const real = await post(requestOtp, { sidh_id: "REV-1", role: "admin", pin: PIN });
+  assert.deepEqual([real.status, real.body.email_sent_to], [200, "r***@example.org"]);
+  const done = await post(verifyOtp, { sidh_id: "REV-1", role: "admin", otp_code: codeIn(sent[0]) });
+  assert.deepEqual([done.status, done.body.redirectTo], [200, "/admin"]);
 });
 
 test("SMTP settings: Gmail defaults, encryption always on, nothing secret logged", async () => {

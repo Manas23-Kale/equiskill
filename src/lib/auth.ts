@@ -56,8 +56,8 @@ export async function getSession(): Promise<Session | null> {
   // Expiry must be checked against the real request time, never during a prerender or prefetch.
   await connection();
   if (exp <= Date.now() / 1000) return null;
-  // Closing demo logins also ends the demo sessions that are already open.
-  return isDemoId(session.sidh_id) && !demoIsOn() ? null : session;
+  // Closing demo logins also ends the demo sessions that are already open. There is no demo reviewer any more.
+  return isDemoId(session.sidh_id) && (!demoIsOn() || session.role === "admin") ? null : session;
 }
 
 export async function clearSession(): Promise<void> {

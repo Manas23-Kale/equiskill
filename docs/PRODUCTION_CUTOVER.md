@@ -3,7 +3,7 @@
 How to move EquiSkill from the public demo (`DEMO_MODE=true`) to real use (`DEMO_MODE=false`).
 Work through the parts in order. The final demo should happen before part 3.
 
-> **While `DEMO_MODE=true`, anyone can log in as `DEMO-ADMIN`.** Do not collect real people's details until part 3 is done.
+> **While `DEMO_MODE=true`, anyone can log in as `DEMO-CANDIDATE` or `DEMO-EMPLOYER`.** Do not collect real people's details until part 3 is done.
 
 ## 1. Start early: things that take days or weeks
 
@@ -35,7 +35,7 @@ Take a backup, then run these in the Supabase SQL Editor. Each is safe to run ag
 
 `phase5_demo_data.sql` and `phase9_demo_data.sql` are optional sample data for the demo. Do not run them for real use.
 
-**Create a real reviewer.** Demo reviewers stop working at cutover, and reviewers cannot register themselves. Use the
+**Create a real reviewer.** There is no demo reviewer login, and reviewers cannot register themselves. Use the
 reviewer's own mobile number and email, because the OTP goes there. They set their PIN with "Forgot your PIN, or never set one?" on the login page:
 
 ```sql
@@ -101,7 +101,7 @@ The Maharashtra seal, the Skill India logo and the leader's portrait stay hidden
 
 ### 3d. Check companies approved during the demo
 
-Anyone could log in as `DEMO-ADMIN`, so approvals it made cannot be trusted. This sends them back to the queue. The script in 3e does the same.
+Earlier versions had a `DEMO-ADMIN` login that anyone could use, so approvals it made cannot be trusted. This sends them back to the queue. Run it **before** deleting the `DEMO-ADMIN` row, because deleting that row erases which approvals were its own. The script in 3e does the same.
 
 ```sql
 with sent_back as (
@@ -123,7 +123,7 @@ charts and in candidate search. Do not run `scripts/seed.ts` against this databa
 SITE=https://equiskill-red.vercel.app
 
 # Demo login: expect 400 or 401, never 200
-curl -s -o /dev/null -w "%{http_code}\n" -X POST $SITE/api/auth/request-otp -H "Content-Type: application/json" -d '{"sidh_id":"DEMO-ADMIN"}'
+curl -s -o /dev/null -w "%{http_code}\n" -X POST $SITE/api/auth/request-otp -H "Content-Type: application/json" -d '{"sidh_id":"DEMO-CANDIDATE"}'
 
 # Reviewer data without a login: expect 401
 curl -s -o /dev/null -w "%{http_code}\n" $SITE/api/admin/outcomes

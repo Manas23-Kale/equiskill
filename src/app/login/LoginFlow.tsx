@@ -53,8 +53,8 @@ export function LoginFlow({ initialRole, demo }: { initialRole: Role | null; dem
   const heading = useRef<HTMLHeadingElement>(null);
   const hasMoved = useRef(false);
   const selected = ROLES.find((item) => item.role === role);
-  // The shared demo logins have no PIN. Nothing typed for a real account is treated this way.
-  const isDemoLogin = demo && /^\s*DEMO-/i.test(loginId);
+  // The shared demo logins, one candidate and one employer, have no PIN. Nothing typed for a real account is treated this way.
+  const isDemoLogin = demo && role !== "admin" && /^\s*DEMO-/i.test(loginId);
 
   useEffect(() => {
     if (!details) return;
@@ -156,7 +156,7 @@ export function LoginFlow({ initialRole, demo }: { initialRole: Role | null; dem
         aria-invalid={error ? true : undefined}
       />
       <p id="login-id-help" className="mt-1 text-sm text-muted">
-        {demo && role && `Demo login: DEMO-${role.toUpperCase()}, no PIN needed. `}Mobile numbers have 10 digits.
+        {demo && role && role !== "admin" && `Demo login: DEMO-${role.toUpperCase()}, no PIN needed. `}Mobile numbers have 10 digits.
       </p>
     </div>
   );

@@ -23,7 +23,7 @@ Certificates also need `supabase/phase7_applications.sql`, and legal documents n
 | Upload | The server checks the login, that the bucket is private, the size (4 MB) and the file's real type (PDF, PNG or JPG) |
 | Storing | The file gets a random name. The person's own file name is kept only in the database |
 | Opening | The server checks who is asking, then gives a signed link that works for 60 seconds |
-| Who can open | Proof: the candidate and reviewers. Certificates: the candidate only. Legal documents: that company and reviewers. The shared demo reviewer can open only legal documents uploaded in demo mode |
+| Who can open | Proof: the candidate and reviewers. Certificates: the candidate only. Legal documents: that company and reviewers. |
 | Deleting | Deleting a certificate also deletes its file |
 
 No storage policies are needed. Without one, the public key can neither read nor write these files.
