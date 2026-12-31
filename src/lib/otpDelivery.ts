@@ -2,7 +2,7 @@ import "server-only";
 import type { Locale } from "@/i18n/locales";
 import { otpEmail, type OtpPurpose } from "@/lib/emails";
 import { maskEmail, maskPhone } from "@/lib/format";
-import { sendEmail, smtpIsOn } from "@/lib/mailer";
+import { sendEmail, smtpIsOn, smtpWorks } from "@/lib/mailer";
 import { OTP_TTL_SECONDS } from "@/lib/otp";
 import { twilioClient } from "@/lib/twilio";
 
@@ -47,6 +47,9 @@ export const smsIsOn = () => smsProvider() !== undefined;
 export const emailOtpIsOn = () => emailProvider() !== undefined;
 /** Whether an OTP provider is connected. When it is, every real login needs an OTP as well as a PIN. */
 export const otpIsOn = () => smsIsOn() || emailOtpIsOn();
+
+/** False when email is the only way to send a code and the mail server refuses this site. */
+export const canDeliver = async () => smsIsOn() || !emailOtpIsOn() || (await smtpWorks());
 
 interface Recipient {
   primary_phone: string | null;

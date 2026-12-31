@@ -33,6 +33,9 @@ mock.method(nodemailer, "createTransport", (given: Record<string, unknown>) => {
       if (failure) throw failure;
       sent.push(message);
     },
+    verify: async () => {
+      if (failure) throw failure;
+    },
     close() {},
   };
 });
@@ -328,4 +331,42 @@ test("a server error does not reveal details in any language", async () => {
   } finally {
     database.client.from = from;
   }
+});
+
+const deliveries = () => logs.flatMap((line) => /^\[email-delivery\] (.*)$/.exec(line)?.[1] ?? []).map((line) => JSON.parse(line));
+const forgot = { sidh_id: "REAL-1", role: "candidate", forgot_pin: true };
+
+test("each delivery logs four safe facts only", async () => {
+  await post(requestOtp, login);
+  assert.deepEqual(deliveries(), [{ smtpConfigured: true, hasHostPortSecure: false, providerAccepted: true, errorCode: null }]);
+  Object.assign(process.env, { SMTP_HOST: "smtp.gmail.com", SMTP_PORT: "465", SMTP_SECURE: "true" });
+  failure = Object.assign(new Error(`535 bad login ${PASSWORD} for manas@gmail.com`), { code: "EAUTH", responseCode: 535 });
+  database.tables.rate_limits.length = 0;
+  assert.equal((await post(requestOtp, login)).status, 502);
+  assert.deepEqual(deliveries()[1], { smtpConfigured: true, hasHostPortSecure: true, providerAccepted: false, errorCode: "EAUTH_535" });
+  const all = logs.join("\n");
+  for (const secret of [codeIn(sent[0]), PIN, "abcd", "@", "REAL-1", "smtp.gmail.com"]) assert.ok(!all.includes(secret), "nothing private in the logs");
+});
+
+test("PIN reset: a mail server that refuses the site is an error, the same for a known and an unknown ID", async () => {
+  failure = Object.assign(new Error("bad login"), { code: "EAUTH", responseCode: 535 });
+  for (const locale of ["en", "hi", "mr"]) {
+    const known = await post(requestOtp, { ...forgot, locale });
+    const unknown = await post(requestOtp, { ...forgot, locale, sidh_id: "NOBODY-1" });
+    assert.equal(known.status, 502);
+    assert.deepEqual(known, unknown);
+    assert.equal(/[\u0900-\u097F]/.test(known.body.error), locale !== "en");
+  }
+  assert.equal(database.tables.otp_verifications.length, 0);
+});
+
+test("a 200 that sends no email says why in the log", async () => {
+  await post(requestOtp, { ...forgot, sidh_id: "NOBODY-1" });
+  await post(requestOtp, forgot);
+  await finish();
+  await post(requestOtp, forgot);
+  await finish();
+  delete process.env.SMTP_PASS;
+  assert.equal((await post(requestOtp, login)).body.redirectTo, "/candidate");
+  assert.deepEqual(deliveries().map(({ smtpConfigured, errorCode }) => [smtpConfigured, errorCode]), [[true, "NO_ACCOUNT"], [true, null], [true, "RESEND_WAIT"], [false, "OTP_OFF"]]);
 });

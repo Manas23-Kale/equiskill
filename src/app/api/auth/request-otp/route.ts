@@ -5,10 +5,11 @@ import { createSession, PORTAL_PATHS, type Session } from "@/lib/auth";
 import { errorResponse, SetupError } from "@/lib/database";
 import { isDemoLogin } from "@/lib/demo";
 import { maskEmail } from "@/lib/format";
+import { logDelivery } from "@/lib/mailer";
 import { findLogin, typedMobile, type LoginProfile } from "@/lib/login";
 import { OTP_TTL_SECONDS } from "@/lib/otp";
 import { RESEND_SECONDS, saveCode, sendCode, waitForId } from "@/lib/otpCodes";
-import { otpChannels, otpIsOn } from "@/lib/otpDelivery";
+import { canDeliver, otpChannels, otpIsOn } from "@/lib/otpDelivery";
 import { pinMatches } from "@/lib/pin";
 import { clearLimits, hashedKey, perAddress, takeLimits, tooManyRequests } from "@/lib/rateLimit";
 
@@ -62,6 +63,8 @@ export async function POST(request: Request) {
     await clearLimits(tries);
 
     if (otpIsOn()) return await sendLoginCode(profile, locale);
+    // A correct PIN is enough while no provider is connected, so no email is sent here.
+    logDelivery(false, "OTP_OFF");
     const role = profile.role as Session["role"];
     if (role === "admin") {
       return refuse(locale, "reviewerNeedsOtp", 503);
@@ -85,6 +88,7 @@ function pinLimits(body: { sidh_id: string; role?: unknown }, profile: LoginProf
 async function sendLoginCode(profile: LoginProfile, locale: Locale): Promise<Response> {
   const channels = otpChannels(profile);
   if (channels.length === 0) {
+    logDelivery(false, "NO_CHANNEL");
     return refuse(locale, "cannotSendOtp", 503);
   }
   const wait = await waitForId(profile.sidh_id);
@@ -99,19 +103,30 @@ async function sendLoginCode(profile: LoginProfile, locale: Locale): Promise<Res
   });
 }
 
-/** Always gives the same answer, whether or not the account exists. */
+/**
+ * Gives the same answer whether or not the account exists. A mail server that refuses this site is
+ * reported to everyone alike, so that does not show it either. Anything else is only logged.
+ */
 async function sendResetCode(profile: LoginProfile | null, locale: Locale): Promise<Response> {
-  if (!otpIsOn()) return refuse(locale, "resetNeedsOtp", 503);
+  if (!otpIsOn()) {
+    logDelivery(false, "OTP_OFF");
+    return refuse(locale, "resetNeedsOtp", 503);
+  }
+  if (!(await canDeliver())) return refuse(locale, "otpNotSent", 502, { retry_after: RESEND_SECONDS });
   if (profile) {
     // Sent after the reply, because waiting for the mail server would show that the account exists.
     after(async () => {
       try {
         const channels = otpChannels(profile);
-        if (channels.length > 0 && !(await waitForId(profile.sidh_id))) await sendCode(profile, channels, "reset", locale);
+        if (channels.length === 0) logDelivery(false, "NO_CHANNEL");
+        else if (await waitForId(profile.sidh_id)) logDelivery(false, "RESEND_WAIT");
+        else await sendCode(profile, channels, "reset", locale);
       } catch (error) {
         console.error("[request-otp] reset:", error instanceof Error ? error.message : "unknown error");
       }
     });
+  } else {
+    logDelivery(false, "NO_ACCOUNT");
   }
   return reply({ resend_after: RESEND_SECONDS });
 }
