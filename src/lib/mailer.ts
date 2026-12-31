@@ -10,11 +10,14 @@ export interface Email {
   html: string;
 }
 
-/** True once an SMTP login is set. Until then the site works without email. */
-export const smtpIsOn = () => !!process.env.SMTP_USER?.trim() && !!process.env.SMTP_PASS?.trim();
+/** The project's own account. Every automated email comes from it unless SMTP_USER or SMTP_FROM says otherwise. */
+const DEFAULT_SENDER = "noreply.equiskill@gmail.com";
+
+/** True once the sender's password is set. Until then the site works without email. */
+export const smtpIsOn = () => !!process.env.SMTP_PASS?.trim();
 
 function settings() {
-  const user = process.env.SMTP_USER?.trim() ?? "";
+  const user = process.env.SMTP_USER?.trim() || DEFAULT_SENDER;
   const host = process.env.SMTP_HOST?.trim() || "smtp.gmail.com";
   const port = Number(process.env.SMTP_PORT) || 465;
   // Google shows an app password in four groups, but its spaces are not part of it.

@@ -14,7 +14,7 @@ export function ApplicationCounts({ applications }: { applications: { status: Ap
       {cards.map(([label, value, note]) => (
         <div key={label} className="flex flex-col border border-line border-t-4 border-t-link p-3">
           <dt className="text-sm font-semibold">{label}</dt>
-          <dd className="text-2xl font-bold">{value}</dd>
+          <dd className="font-mono text-2xl font-bold">{value}</dd>
           <dd className="text-xs text-muted">{note}</dd>
         </div>
       ))}

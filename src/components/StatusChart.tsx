@@ -33,7 +33,7 @@ export function StatusChart(props: {
               formatter={(count) => [show(Number(count)), headings[1]]}
             />
             <Bar dataKey="count" fill="var(--chart)" barSize={20} radius={[0, 4, 4, 0]} isAnimationActive={false}>
-              <LabelList dataKey="count" position="right" formatter={(count) => show(Number(count))} style={text} />
+              <LabelList dataKey="count" position="right" formatter={(count) => show(Number(count))} style={{ ...text, fontFamily: "var(--font-geist-mono)" }} />
             </Bar>
           </BarChart>
         </ResponsiveContainer>
@@ -52,7 +52,7 @@ export function StatusChart(props: {
             {data.map(({ label, count }) => (
               <tr key={label}>
                 <th scope="row">{label}</th>
-                <td>{show(count)}</td>
+                <td className="font-mono">{show(count)}</td>
               </tr>
             ))}
           </tbody>

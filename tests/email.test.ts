@@ -228,6 +228,25 @@ test("there is no demo reviewer login, even in demo mode with the old row still 
   assert.deepEqual([done.status, done.body.redirectTo], [200, "/admin"]);
 });
 
+test("the sender is the project's own account unless another is set", async () => {
+  delete process.env.SMTP_USER;
+  const sender = { name: "EquiSkill", address: "noreply.equiskill@gmail.com" };
+  await post(requestOtp, login);
+  await post(requestOtp, { sidh_id: "REV-1", role: "admin", forgot_pin: true });
+  await finish();
+  await post(register, CANDIDATE);
+  await post(register, { ...CANDIDATE, otp_code: codeIn(sent[2]) });
+  await finish();
+  assert.deepEqual(sent.map((email) => email.subject), [
+    "Your EquiSkill login OTP", "Your EquiSkill PIN reset OTP", "Confirm your email for EquiSkill", "Welcome to EquiSkill",
+  ]);
+  for (const email of sent) {
+    assert.deepEqual(email.from, sender);
+    assert.ok(!("replyTo" in email));
+  }
+  assert.equal((options.auth as { user: string }).user, sender.address);
+});
+
 test("SMTP settings: Gmail defaults, encryption always on, nothing secret logged", async () => {
   await post(requestOtp, login);
   assert.deepEqual([options.host, options.port, options.secure], ["smtp.gmail.com", 465, true]);

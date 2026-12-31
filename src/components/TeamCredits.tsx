@@ -1,38 +1,48 @@
 import Image from "next/image";
-import { COLLEGE, GUIDE, TEAM } from "@/lib/team";
+import { COLLEGE, MENTOR, TEAM, type Person } from "@/lib/team";
 
-// Listed by next.config.ts at build time.
-const PHOTOS = (process.env.TEAM_PHOTOS ?? "").split(",");
+// The hairline keeps the circle visible, because most of the photos have a white background.
+const CIRCLE = "size-36 rounded-full ring-1 ring-hairline";
 
-function Person({ name, role, photo }: (typeof TEAM)[number]) {
+function Profile({ name, role, bio, photo, linkedinUrl, portfolioUrl }: Person) {
   const initials = name.replace("Dr. ", "").split(" ").map((word) => word[0]);
+  const links = [["LinkedIn", linkedinUrl], ["Portfolio", portfolioUrl]].filter(([, url]) => url);
   return (
-    <li className="flex items-center gap-3 border border-line p-3">
-      {PHOTOS.includes(`${photo}.jpg`) ? (
-        <Image src={`/team/${photo}.jpg`} alt="" width={64} height={64} className="size-16 shrink-0 border border-line object-cover" />
+    <>
+      {photo ? (
+        <Image src={photo} alt="" width={144} height={144} className={`${CIRCLE} aspect-square object-cover object-top`} />
       ) : (
-        <span aria-hidden="true" className="flex size-16 shrink-0 items-center justify-center border border-line bg-panel text-lg font-bold text-link">
+        <span aria-hidden="true" className={`${CIRCLE} flex items-center justify-center bg-panel text-3xl font-bold text-link`}>
           {initials[0]}{initials.at(-1)}
         </span>
       )}
-      <div className="min-w-0">
-        <p className="font-bold">{name}</p>
-        <p className="text-sm text-muted">{role}</p>
-      </div>
-    </li>
+      <p className="mt-4 text-lg leading-snug font-bold">{name}</p>
+      <p className="mt-0.5 text-sm font-semibold text-link">{role}</p>
+      <p className="mt-2 text-sm leading-relaxed text-muted">{bio}</p>
+      {links.length > 0 && (
+        <p className="mt-2 flex flex-wrap gap-x-4 text-sm">
+          {links.map(([label, url]) => (
+            <a key={label} href={url} className="link" rel="noreferrer">
+              {label}<span className="sr-only"> page of {name}</span>
+            </a>
+          ))}
+        </p>
+      )}
+    </>
   );
 }
 
 export function TeamCredits() {
   return (
     <>
-      <p className="mb-3 text-sm">{COLLEGE}</p>
-      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {TEAM.map((person) => <Person key={person.name} {...person} />)}
-      </ul>
-      <h3 className="mt-5 mb-2 font-bold">Mentor</h3>
-      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Person {...GUIDE} />
+      <p className="text-sm text-muted">{COLLEGE}</p>
+      <h3 className="mt-5 mb-4 font-bold">Project Mentor</h3>
+      <div className="max-w-xl">
+        <Profile {...MENTOR} />
+      </div>
+      <h3 className="mt-8 mb-4 border-t border-hairline pt-6 font-bold">Project Team</h3>
+      <ul className="grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
+        {TEAM.map((person) => <li key={person.name}><Profile {...person} /></li>)}
       </ul>
     </>
   );

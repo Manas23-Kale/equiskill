@@ -92,7 +92,7 @@ function Figures({ data }: { data: Analytics }) {
         {cards.map(([label, value, note]) => (
           <div key={label} className="flex flex-col border border-line border-t-4 border-t-link p-3">
             <dt className="text-sm font-semibold">{label}</dt>
-            <dd className="text-2xl font-bold">{value}</dd>
+            <dd className="font-mono text-2xl font-bold">{value}</dd>
             <dd className="text-xs text-muted">{note}</dd>
           </div>
         ))}
@@ -138,11 +138,11 @@ function Figures({ data }: { data: Analytics }) {
                   {regions.map((row) => (
                     <tr key={row.state}>
                       <th scope="row">{STATES[row.state] ?? row.state}</th>
-                      <td>{formatNumber(row.graduates)}</td>
-                      <td>{formatNumber(row.placed)}</td>
-                      <td>{formatNumber(row.months_3)}</td>
-                      <td>{formatNumber(row.months_6)}</td>
-                      <td>{formatNumber(row.months_12)}</td>
+                      <td className="font-mono">{formatNumber(row.graduates)}</td>
+                      <td className="font-mono">{formatNumber(row.placed)}</td>
+                      <td className="font-mono">{formatNumber(row.months_3)}</td>
+                      <td className="font-mono">{formatNumber(row.months_6)}</td>
+                      <td className="font-mono">{formatNumber(row.months_12)}</td>
                     </tr>
                   ))}
                 </tbody>

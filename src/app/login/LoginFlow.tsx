@@ -1,7 +1,6 @@
 "use client";
 
 import { BookOpen, Briefcase, ClipboardCheck, type LucideIcon } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { BrandLogo } from "@/components/BrandLogo";
@@ -9,6 +8,7 @@ import { CodeInput } from "@/components/CodeInput";
 import { Notice } from "@/components/ui";
 import { sendJson } from "@/lib/api";
 import type { Role } from "@/lib/auth";
+import { LoginPanel } from "./LoginPanel";
 
 const ROLES: { role: Role; icon: LucideIcon; name: string; text: string }[] = [
   { role: "candidate", icon: BookOpen, name: "Learner / Candidate", text: "Find jobs, follow your applications and see your training record." },
@@ -145,7 +145,7 @@ export function LoginFlow({ initialRole, demo }: { initialRole: Role | null; dem
       <label htmlFor="login-id" className="text-sm font-semibold">SIDH ID, registration ID or mobile number</label>
       <input
         id="login-id"
-        className="field mt-1"
+        className="field mt-1 font-mono"
         value={loginId}
         onChange={(event) => setLoginId(event.target.value)}
         autoComplete="username"
@@ -163,9 +163,7 @@ export function LoginFlow({ initialRole, demo }: { initialRole: Role | null; dem
 
   return (
     <div className="mx-auto grid max-w-5xl overflow-hidden rounded-lg border border-line bg-page md:grid-cols-[5fr_7fr]">
-      <div className="relative hidden md:block">
-        <Image src="/media/students-group.jpg" alt="" fill sizes="(min-width: 768px) 430px, 1px" loading="eager" className="object-cover object-[58%_50%]" />
-      </div>
+      <LoginPanel firstStep={step === "role"} />
 
       <div className="p-5 sm:p-8 md:min-h-[34rem]">
         <div className="mx-auto max-w-md">
@@ -281,12 +279,12 @@ export function LoginFlow({ initialRole, demo }: { initialRole: Role | null; dem
           {step === "otp" && details && (
             <form onSubmit={verifyOtp} className="space-y-4">
               <p className="text-sm break-words">
-                {details.settingPin ? "Setting a PIN for" : "Logging in as"} <strong>{loginId.trim().toUpperCase()}</strong>.
+                {details.settingPin ? "Setting a PIN for" : "Logging in as"} <strong className="font-mono">{loginId.trim().toUpperCase()}</strong>.
               </p>
               {details.demoOtp && (
                 <div className="border-2 border-dashed border-warn bg-panel p-3 text-center" role="status">
                   <p className="text-sm font-semibold">Demo OTP: shown for the shared demo logins only</p>
-                  <p className="text-2xl font-bold tracking-[0.3em]">{details.demoOtp}</p>
+                  <p className="font-mono text-2xl font-bold tracking-[0.3em]">{details.demoOtp}</p>
                 </div>
               )}
               {!details.demoOtp && (
@@ -294,7 +292,7 @@ export function LoginFlow({ initialRole, demo }: { initialRole: Role | null; dem
                   {details.email ? (
                     <>OTP sent to your registered email <strong className="break-all">{details.email}</strong> (check spam/promotions if not in inbox).</>
                   ) : details.phone ? (
-                    <>OTP sent to your registered mobile number <strong>{details.phone}</strong>. It can take a minute to arrive.</>
+                    <>OTP sent to your registered mobile number <strong className="font-mono">{details.phone}</strong>. It can take a minute to arrive.</>
                   ) : (
                     "If this account exists, an OTP has been sent to its registered email or mobile number (check spam/promotions if not in inbox)."
                   )}

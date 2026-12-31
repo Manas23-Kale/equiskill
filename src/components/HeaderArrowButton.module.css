@@ -1,0 +1,103 @@
+/*
+From Uiverse.io by satyamchaudharydev - [https://uiverse.io/satyamchaudharydev/modern-sheep-10](https://uiverse.io/satyamchaudharydev/modern-sheep-10)
+MIT License, Copyright (c) satyamchaudharydev (satyam)
+*/
+
+/* Navy on saffron, because white on saffron is too faint to read (2.8:1, where 4.5:1 is needed). */
+.es-arrow-btn {
+  --primary-color: #f97316;
+  --secondary-color: #0b2a5b;
+  --hover-color: #ffffff;
+  --arrow-width: 10px;
+  --arrow-stroke: 2px;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 20px;
+  color: var(--secondary-color);
+  /* The original is 1em 1.8em, which is too tall for the header. */
+  padding: 0.5em 1.1em;
+  background: var(--primary-color);
+  display: flex;
+  transition: 0.2s background;
+  align-items: center;
+  gap: 0.6em;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+.es-arrow-btn--secondary {
+  --primary-color: #ffffff;
+  --hover-color: #e6eaf7;
+}
+
+:global(:root[data-contrast="high"]) .es-arrow-btn {
+  --primary-color: #ffff00;
+  --secondary-color: #000000;
+  --hover-color: #ffffff;
+}
+
+:global(:root[data-contrast="high"]) .es-arrow-btn--secondary {
+  --primary-color: #ffffff;
+  --hover-color: #ffff00;
+}
+
+.es-arrow-btn__arrow-wrapper {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.es-arrow-btn__arrow {
+  margin-top: 1px;
+  width: var(--arrow-width);
+  background: var(--primary-color);
+  height: var(--arrow-stroke);
+  position: relative;
+  transition: 0.2s;
+}
+
+.es-arrow-btn__arrow::before {
+  content: "";
+  box-sizing: border-box;
+  position: absolute;
+  border: solid var(--secondary-color);
+  border-width: 0 var(--arrow-stroke) var(--arrow-stroke) 0;
+  display: inline-block;
+  top: -3px;
+  right: 3px;
+  transition: 0.2s;
+  padding: 3px;
+  transform: rotate(-45deg);
+}
+
+.es-arrow-btn:not(:disabled):hover {
+  background-color: var(--hover-color);
+}
+
+.es-arrow-btn:not(:disabled):hover .es-arrow-btn__arrow {
+  background: var(--secondary-color);
+}
+
+.es-arrow-btn:not(:disabled):hover .es-arrow-btn__arrow::before {
+  right: 0;
+}
+
+.es-arrow-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .es-arrow-btn,
+  .es-arrow-btn__arrow,
+  .es-arrow-btn__arrow::before {
+    transition: none;
+  }
+}
+
+/* Windows contrast themes drop the background, so a border has to show the edge. */
+@media (forced-colors: active) {
+  .es-arrow-btn {
+    border: 1px solid;
+  }
+}

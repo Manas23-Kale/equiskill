@@ -19,7 +19,7 @@ export interface OutcomeTarget {
 export function OutcomeDialog({ target, onClose, onSaved }: { target: OutcomeTarget; onClose: () => void; onSaved: () => void }) {
   const { data, error, reload } = useApi<OutcomeReview>(`/api/admin/outcomes/${target.id}`);
   return (
-    <FormDialog title="Update outcome" subtitle={`${target.name}, ${target.sidhId}`} onClose={onClose}>
+    <FormDialog title="Update outcome" subtitle={<>{target.name}, <span className="font-mono">{target.sidhId}</span></>} onClose={onClose}>
       {error ? (
         <ErrorNotice message={error} onRetry={reload} />
       ) : !data ? (

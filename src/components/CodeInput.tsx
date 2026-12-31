@@ -9,7 +9,7 @@ export function CodeInput(props: { id: string; label: string; onValue: (value: s
       <input
         {...input}
         id={id}
-        className="field mt-1 text-lg tracking-[0.3em]"
+        className="field mt-1 font-mono text-lg tracking-[0.3em]"
         onChange={(event) => onValue(event.target.value.replace(/\D/g, ""))}
         inputMode="numeric"
         pattern="\d{6}"

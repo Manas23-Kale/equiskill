@@ -1,0 +1,35 @@
+"use client";
+
+import Image from "next/image";
+import { useState } from "react";
+
+type Props = { src: string; alt: string; width: number; height: number; card: boolean };
+
+/** One header mark. If its file cannot be loaded it is left out, and the browser console says so in development. */
+export function OfficialMark({ src, alt, width, height, card }: Props) {
+  const [failed, setFailed] = useState(false);
+
+  function fail() {
+    if (process.env.NODE_ENV === "development") {
+      console.error(`Header image "${alt}" did not load. Check that public${src} exists and matches src/lib/brand.ts.`);
+    }
+    setFailed(true);
+  }
+
+  if (failed) return null;
+  return (
+    <Image
+      // The image can fail before React is ready to hear onError, so look at it once on arrival too.
+      ref={(img) => {
+        if (img?.complete && img.naturalWidth === 0) fail();
+      }}
+      onError={fail}
+      src={src}
+      alt={alt}
+      width={width}
+      height={height}
+      loading="eager"
+      className={`h-9 w-auto shrink-0 sm:h-11 ${card ? "rounded bg-white px-1 py-0.5 sm:px-1.5" : ""}`}
+    />
+  );
+}

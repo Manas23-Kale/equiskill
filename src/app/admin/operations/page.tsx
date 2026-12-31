@@ -60,10 +60,10 @@ async function Operations() {
                     <td>{formatDateTime(call.created_at)}</td>
                     <th scope="row">
                       {call.outcome.profile.full_name}
-                      <span className="block text-xs font-normal">{call.outcome.profile.sidh_id}</span>
+                      <span className="block font-mono text-xs font-normal">{call.outcome.profile.sidh_id}</span>
                     </th>
                     <td>{call.contact_type === "secondary" ? "Secondary" : "Primary"}</td>
-                    <td>{call.target_phone}</td>
+                    <td className="font-mono">{call.target_phone}</td>
                     <td>{CALL_STATUS_LABELS[call.status] ?? call.status}</td>
                     <td className="min-w-80 break-words whitespace-pre-line">{call.notes}</td>
                   </tr>

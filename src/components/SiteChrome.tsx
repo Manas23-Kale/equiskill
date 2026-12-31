@@ -1,14 +1,13 @@
-import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { DisplayControls } from "@/components/DisplayControls";
-import { HideOnHome } from "@/components/HideOnHome";
+import { HeaderArrowButton } from "@/components/HeaderArrowButton";
 import { LogoutButton } from "@/components/LogoutButton";
 import { NavLinks } from "@/components/NavLinks";
+import { OfficialMark } from "@/components/OfficialMark";
 import { getSession, PORTAL_PATHS, type Role } from "@/lib/auth";
 import { OFFICIAL_MARKS, SHOW_OFFICIAL_MARKS } from "@/lib/brand";
-import { demoIsOn } from "@/lib/demo";
 import { LAST_UPDATED } from "@/lib/reference";
 
 export function SiteHeader() {
@@ -25,17 +24,18 @@ export function SiteHeader() {
         <div className="h-1 bg-white" />
         <div className="h-1 bg-[#138808]" />
       </div>
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-4">
-        <div className="flex items-center gap-3">
-          <BrandLogo className="size-14 sm:size-16" />
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 py-4">
+        <div className="flex items-center gap-2 sm:gap-3 md:flex-1">
+          {SHOW_OFFICIAL_MARKS && <OfficialMarks />}
+          <BrandLogo className={SHOW_OFFICIAL_MARKS ? "size-11 sm:size-16" : "size-14 sm:size-16"} />
           <div>
             <Link href="/" className="text-2xl font-bold sm:text-3xl">
               EquiSkill
             </Link>
             <p className="text-sm">Skill and Employment Outcome Intelligence Platform</p>
+            {SHOW_OFFICIAL_MARKS && <p className="text-xs">Student entry, not endorsed</p>}
           </div>
         </div>
-        {SHOW_OFFICIAL_MARKS && <OfficialMarks />}
         <div className="flex min-h-8 flex-wrap items-center gap-3 text-sm">
           <Suspense fallback={null}>
             <SessionStatus />
@@ -56,19 +56,9 @@ async function SessionNav() {
   return <NavLinks portal={session ? [PORTAL_PATHS[session.role], PORTAL_NAMES[session.role]] : undefined} />;
 }
 
-/** See src/lib/brand.ts before a public launch. The caption keeps the marks from reading as an endorsement. */
+/** See src/lib/brand.ts before a public launch. The caption under the tagline keeps the marks from reading as an endorsement. */
 function OfficialMarks() {
-  return (
-    <div className="flex items-center gap-3">
-      {OFFICIAL_MARKS.map(({ src, alt, width, height }) => (
-        <Image key={src} src={src} alt={alt} width={width} height={height} loading="eager" className="h-12 w-auto bg-white p-0.5 sm:h-14" />
-      ))}
-      <p className="text-xs leading-snug">
-        Student entry,
-        <span className="block">not endorsed</span>
-      </p>
-    </div>
-  );
+  return OFFICIAL_MARKS.map((mark) => <OfficialMark key={mark.src} {...mark} />);
 }
 
 async function SessionStatus() {
@@ -76,33 +66,18 @@ async function SessionStatus() {
   if (!session) {
     return (
       <>
-        <Link href="/register" className="border border-on-navy px-3 py-1 font-semibold hover:underline">
-          Register
-        </Link>
-        <Link href="/login" className="border border-on-navy px-3 py-1 font-semibold hover:underline">
-          Log in
-        </Link>
+        <HeaderArrowButton href="/register">Register</HeaderArrowButton>
+        <HeaderArrowButton href="/login" variant="secondary">Log in</HeaderArrowButton>
       </>
     );
   }
   return (
     <>
       <span>
-        Logged in as <strong>{session.sidh_id}</strong>
+        Logged in as <strong className="font-mono">{session.sidh_id}</strong>
       </span>
       <LogoutButton />
     </>
-  );
-}
-
-/** Every page but the home page. The footer says the site is not official on all of them. */
-export function DemoNotice() {
-  return (
-    <HideOnHome>
-      <aside aria-label="Site notice" className="border-b-2 border-warn bg-panel px-4 py-2 text-center text-sm font-semibold">
-        {demoIsOn() && "Demonstration project. Sample data. "}Not an official government website.
-      </aside>
-    </HideOnHome>
   );
 }
 
@@ -119,7 +94,7 @@ export function SiteFooter() {
         </div>
         <nav aria-label="About and policies">
           <ul className="flex flex-wrap gap-x-5 gap-y-2 underline underline-offset-2">
-            <li><Link href="/about">About and team</Link></li>
+            <li><Link href="/about">About and Team</Link></li>
             <li><Link href="/policies#terms">Terms of use</Link></li>
             <li><Link href="/policies#privacy">Privacy</Link></li>
             <li><Link href="/policies#accessibility">Accessibility</Link></li>

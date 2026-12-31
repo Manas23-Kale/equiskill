@@ -74,7 +74,7 @@ vercel env add PIN_HASH_SECRET production        # see 3a
 vercel env add PRIVACY_CONTACT_EMAIL production  # a shared inbox
 vercel env add APP_BASE_URL production           # https://equiskill-red.vercel.app
 vercel env add OTP_SMS_PROVIDER production       # twilio
-vercel env add SMTP_USER production              # see "Email by Gmail" below
+vercel env add SMTP_USER production              # noreply.equiskill@gmail.com, see "Email by Gmail" below
 vercel env add SMTP_PASS production
 vercel env add TWILIO_SMS_FROM production        # Messaging Service ID (MG...) or sender header
 vercel env add PROOF_STORAGE_BUCKET production   # proof-documents
@@ -88,6 +88,8 @@ vercel --prod
 ```
 
 The Maharashtra seal, the Skill India logo and the leader's portrait stay hidden unless `NEXT_PUBLIC_SHOW_OFFICIAL_MARKS` and `NEXT_PUBLIC_SHOW_LEADER_PORTRAIT` are `true`. Turn them on only with written clearance, and otherwise delete the files from `public/`, because they can still be opened by address. The trainee photo on the home page shows Skill India logos on the uniforms, so clear or replace that too.
+
+Keep `NEXT_PUBLIC_SHOW_SIDH_LOGIN_PANEL` unset. It puts a "Welcome to Skill India Digital Hub" picture beside the login form, which can pass for the government login and get the site reported as phishing.
 
 `APP_BASE_URL` must be the final address. A redirect, such as to a custom domain, breaks call updates.
 
@@ -152,8 +154,8 @@ Then, by hand:
 | What you see | Likely cause |
 |---|---|
 | "We cannot send an OTP to this account" | The number on record is not an Indian mobile |
-| "OTP delivery is not connected yet" | Neither `OTP_SMS_PROVIDER` nor `SMTP_USER` and `SMTP_PASS` is set, or they were set without a redeploy |
-| "SMTP failed (EAUTH, 535)" in the logs | `SMTP_USER` or `SMTP_PASS` is wrong. Gmail needs an app password |
+| "OTP delivery is not connected yet" | Neither `OTP_SMS_PROVIDER` nor `SMTP_PASS` is set, or it was set without a redeploy |
+| "SMTP failed (EAUTH, 535)" in the logs | `SMTP_USER` or `SMTP_PASS` is wrong, or the app password was made in another Gmail account |
 | People get in with a PIN and no OTP | Neither SMS nor email is connected. Connect one before holding real records |
 | "Log in once with an OTP sent to your mobile number" | Sharing a number and follow-up calls need an SMS OTP. An email OTP does not prove who owns the phone |
 | "The OTP could not be sent" | The provider refused it. Vercel logs show its error code, never the OTP |
@@ -182,8 +184,8 @@ Then, by hand:
 
 Email carries login, registration and PIN reset OTPs, and the welcome email with the registration ID.
 
-1. Turn on 2-Step Verification for the sending Gmail account, then create an app password at <https://myaccount.google.com/apppasswords>
-2. In Vercel, set `SMTP_USER` to the Gmail address and `SMTP_PASS` to the app password. `SMTP_HOST`, `SMTP_PORT` and `SMTP_SECURE` default to Gmail's values, and `SMTP_FROM` is optional
+1. Log in to Google as `noreply.equiskill@gmail.com`, turn on 2-Step Verification, then create an app password at <https://myaccount.google.com/apppasswords>
+2. In Vercel, set `SMTP_USER` to `noreply.equiskill@gmail.com` and `SMTP_PASS` to that account's app password. Never use a personal account. `SMTP_HOST`, `SMTP_PORT` and `SMTP_SECURE` default to Gmail's values, and `SMTP_FROM` is optional: remove it or set it to `EquiSkill <noreply.equiskill@gmail.com>`
 3. Set `APP_BASE_URL`, so the welcome email links to the right login page, and `OTP_DAILY_LIMIT=300`, because Gmail limits daily sending
 4. Redeploy, then register with your own email address and log in
 

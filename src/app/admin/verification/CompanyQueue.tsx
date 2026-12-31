@@ -45,7 +45,7 @@ function CompanyCard({ row, isDemoReviewer }: { row: QueuedCompany; isDemoReview
               "Registration",
               row.registration_number ? (
                 <>
-                  {REGISTRATION_TYPES[row.registration_type ?? "other"]}: {row.registration_number}
+                  {REGISTRATION_TYPES[row.registration_type ?? "other"]}: <span className="font-mono">{row.registration_number}</span>
                   {row.duplicates > 0 && <span className="block font-semibold text-warn">Another company gave the same number</span>}
                 </>
               ) : (
@@ -56,7 +56,7 @@ function CompanyCard({ row, isDemoReviewer }: { row: QueuedCompany; isDemoReview
               "Contact",
               contacts.map((person) => (
                 <span key={person.sidh_id} className="block">
-                  {person.full_name} ({person.sidh_id}), {person.primary_phone ? maskPhone(person.primary_phone) : "no phone"}, {maskEmail(person.email)}. Phone checked by SMS:{" "}
+                  {person.full_name} (<span className="font-mono">{person.sidh_id}</span>), {person.primary_phone ? <span className="font-mono">{maskPhone(person.primary_phone)}</span> : "no phone"}, {maskEmail(person.email)}. Phone checked by SMS:{" "}
                   {person.phone_verified_at ? "yes" : "no"}
                 </span>
               )),

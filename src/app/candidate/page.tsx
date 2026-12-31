@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { AnnouncementBanner } from "@/components/AnnouncementBanner";
 import { ApplicationCounts } from "@/components/ApplicationCounts";
 import { SectionTabs } from "@/components/SectionTabs";
 import { FactTable, Loading, MilestoneTags, Notice, PageHeading, PortalTag, Section } from "@/components/ui";
@@ -19,9 +18,6 @@ export const metadata: Metadata = { title: "Candidate portal" };
 export default function CandidatePage() {
   return (
     <>
-      <Suspense fallback={null}>
-        <AnnouncementBanner />
-      </Suspense>
       <PageHeading title="Candidate portal" tag={<PortalTag number="01" />}>Your training record, applications and employment outcome.</PageHeading>
       <SectionTabs portal="candidate" current="/candidate" />
       <Suspense fallback={<Loading label="Loading your record" />}>
@@ -86,7 +82,7 @@ async function CandidateRecord() {
               ["Training status", GRADUATE_LABELS[outcome.graduate_status] ?? outcome.graduate_status],
               ["Employment status", EMPLOYMENT_LABELS[outcome.employment_status] ?? outcome.employment_status],
               ["Employer", outcome.company?.name ?? "None recorded"],
-              ["Monthly pay", formatInr(outcome.monthly_salary)],
+              ["Monthly pay", <span key="pay" className="font-mono">{formatInr(outcome.monthly_salary)}</span>],
               ["Months in work", outcome.retention_months],
               ["Location", `${outcome.district}, ${stateName(outcome.state)}`],
             ]}

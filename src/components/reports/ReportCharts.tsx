@@ -10,6 +10,7 @@ const STYLES = [
   { color: "var(--chart-3)", dash: "2 4" },
 ];
 const TEXT = { fill: "var(--ink)", fontSize: 12 };
+const FIGURE = { ...TEXT, fontFamily: "var(--font-geist-mono)" };
 const TOOLTIP = {
   contentStyle: { background: "var(--page)", border: "1px solid var(--line)", borderRadius: 0 },
   labelStyle: { color: "var(--ink)" },
@@ -61,7 +62,7 @@ export function ReportChart({ title, heading, format, names, rows, shape }: Prop
             <LineChart data={data} margin={{ top: 5, right: 12, bottom: 0, left: 0 }} accessibilityLayer={false}>
               <CartesianGrid stroke="var(--line)" strokeOpacity={0.4} vertical={false} />
               <XAxis dataKey="label" tick={TEXT} tickLine={false} axisLine={{ stroke: "var(--line)" }} minTickGap={16} />
-              <YAxis width={44} tick={TEXT} tickLine={false} axisLine={false} allowDecimals={false} domain={[0, format === "percent" ? 100 : "auto"]} tickFormatter={(value) => show(Number(value), format)} />
+              <YAxis width={48} tick={FIGURE} tickLine={false} axisLine={false} allowDecimals={false} domain={[0, format === "percent" ? 100 : "auto"]} tickFormatter={(value) => show(Number(value), format)} />
               <Tooltip {...TOOLTIP} formatter={tip} />
               {names.map((name, i) => (
                 <Line key={name} name={name} dataKey={`v${i}`} stroke={STYLES[i].color} strokeDasharray={STYLES[i].dash} strokeWidth={2} dot={{ r: 3, fill: STYLES[i].color, strokeDasharray: "none" }} isAnimationActive={false} />
@@ -74,7 +75,7 @@ export function ReportChart({ title, heading, format, names, rows, shape }: Prop
               <Tooltip {...TOOLTIP} cursor={{ fill: "var(--panel)" }} formatter={tip} />
               {names.map((name, i) => (
                 <Bar key={name} name={name} dataKey={`v${i}`} fill={STYLES[i].color} barSize={names.length > 1 ? 13 : 18} radius={[0, 4, 4, 0]} isAnimationActive={false}>
-                  <LabelList dataKey={`t${i}`} position="right" style={TEXT} />
+                  <LabelList dataKey={`t${i}`} position="right" style={FIGURE} />
                 </Bar>
               ))}
             </BarChart>
@@ -96,7 +97,7 @@ export function ReportChart({ title, heading, format, names, rows, shape }: Prop
               {rows.map((row, n) => (
                 <tr key={n}>
                   <th scope="row">{row.label}</th>
-                  {row.values.map((value, i) => <td key={i}>{show(value, format)}</td>)}
+                  {row.values.map((value, i) => <td key={i} className="font-mono">{show(value, format)}</td>)}
                 </tr>
               ))}
             </tbody>

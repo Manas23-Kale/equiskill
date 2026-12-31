@@ -92,7 +92,7 @@ export function CallDialog(props: { target: CallTarget; allowOverride: boolean; 
       className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto border-2 border-link bg-page p-4 text-ink backdrop:bg-black/60"
     >
       <h2 id="call-title" ref={heading} tabIndex={-1} className="text-lg font-bold outline-none">{titles[step.name]}</h2>
-      <p className="mb-4 text-sm">{target.name}, {target.sidhId}</p>
+      <p className="mb-4 text-sm">{target.name}, <span className="font-mono">{target.sidhId}</span></p>
 
       {step.name === "choose" && (
         <form
@@ -117,7 +117,7 @@ export function CallDialog(props: { target: CallTarget; allowOverride: boolean; 
                     disabled={unavailable}
                     onChange={() => setContact(type)}
                   />
-                  {type === "primary" ? "Primary contact" : "Secondary contact"}: {phones[type] ?? "no number on record"}
+                  {type === "primary" ? "Primary contact" : "Secondary contact"}: {phones[type] ? <span className="font-mono">{phones[type]}</span> : "no number on record"}
                 </label>
               );
             })}
@@ -125,7 +125,7 @@ export function CallDialog(props: { target: CallTarget; allowOverride: boolean; 
           {allowOverride && <div>
             <label htmlFor="override" className="text-sm font-semibold">Call this number instead (optional)</label>
             <div className="mt-1 flex items-center gap-2">
-              <span className="text-sm">+91</span>
+              <span className="font-mono text-sm">+91</span>
               <input
                 id="override"
                 type="tel"

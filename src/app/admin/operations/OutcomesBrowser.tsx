@@ -123,7 +123,7 @@ function Figures({ kpis }: { kpis: OutcomesResponse["kpis"] }) {
         {cards.map(([label, count, note]) => (
           <div key={label} className="flex flex-col border border-line border-t-4 border-t-link p-3">
             <dt className="text-sm font-semibold">{label}</dt>
-            <dd className="text-2xl font-bold">{formatNumber(count)}</dd>
+            <dd className="font-mono text-2xl font-bold">{formatNumber(count)}</dd>
             <dd className="text-xs text-muted">{note}</dd>
           </div>
         ))}
@@ -162,7 +162,7 @@ function OutcomesTable(props: { rows: OutcomeRow[]; onCall: (target: CallTarget)
               <tr key={row.id}>
                 <th scope="row">
                   {row.profile.full_name}
-                  <span className="block text-xs font-normal whitespace-nowrap">{row.profile.sidh_id}</span>
+                  <span className="block font-mono text-xs font-normal whitespace-nowrap">{row.profile.sidh_id}</span>
                 </th>
                 <td>{row.district}, {STATES[row.state] ?? row.state}</td>
                 <td>
@@ -173,7 +173,7 @@ function OutcomesTable(props: { rows: OutcomeRow[]; onCall: (target: CallTarget)
                   {EMPLOYMENT_LABELS[row.employment_status] ?? row.employment_status}
                   {row.company && <span className="block text-xs text-muted">{row.company.name}</span>}
                 </td>
-                <td>{formatInr(row.monthly_salary)}</td>
+                <td className="font-mono">{formatInr(row.monthly_salary)}</td>
                 <td><MilestoneTags outcome={row} /></td>
                 <td><StageBadge stage={row.verification_stage} /></td>
                 <td>

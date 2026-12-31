@@ -57,10 +57,10 @@ async function Queues() {
                   <tr key={account.id}>
                     <th scope="row">
                       {account.full_name}
-                      <span className="block text-xs font-normal">{account.sidh_id}</span>
+                      <span className="block font-mono text-xs font-normal">{account.sidh_id}</span>
                     </th>
                     <td>
-                      {account.primary_phone}
+                      <span className="font-mono">{account.primary_phone}</span>
                       <span className="block">{account.email}</span>
                     </td>
                     <td>{account.phone_verified_at ? "Yes" : "No"}</td>
@@ -99,7 +99,7 @@ async function Queues() {
                   <tr key={proof.id}>
                     <th scope="row">
                       {outcome.profile.full_name}
-                      <span className="block text-xs font-normal">{outcome.profile.sidh_id}</span>
+                      <span className="block font-mono text-xs font-normal">{outcome.profile.sidh_id}</span>
                     </th>
                     <td>{outcome.company?.name ?? "None recorded"}</td>
                     <td>

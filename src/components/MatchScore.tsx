@@ -11,7 +11,7 @@ export function MatchScore({ match, jobTitle }: Props) {
   if (match.score === null) return <span className="text-xs">No score: there is no job with skills to compare.</span>;
   return (
     <div className="min-w-44">
-      <span className="text-base font-bold">{match.score}%</span>
+      <span className="font-mono text-base font-bold">{match.score}%</span>
       {jobTitle && <span className="block text-xs">for {jobTitle}</span>}
       <span aria-hidden="true" className="mt-1 mb-1.5 block h-2 border border-line bg-page">
         <span className="block h-full bg-link" style={{ width: `${match.score}%` }} />

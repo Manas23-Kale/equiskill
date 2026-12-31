@@ -91,9 +91,9 @@ export async function SkillInsights({ sector }: { sector: string | null }) {
               {demand.filter((row) => !sector || row.sector === sector).map((row) => (
                 <tr key={row.sector}>
                   <th scope="row">{row.sector}</th>
-                  <td>{formatNumber(row.open_jobs)}</td>
-                  <td>{formatNumber(row.open_programs)}</td>
-                  <td>{formatNumber(row.job_seekers)}</td>
+                  <td className="font-mono">{formatNumber(row.open_jobs)}</td>
+                  <td className="font-mono">{formatNumber(row.open_programs)}</td>
+                  <td className="font-mono">{formatNumber(row.job_seekers)}</td>
                 </tr>
               ))}
             </tbody>

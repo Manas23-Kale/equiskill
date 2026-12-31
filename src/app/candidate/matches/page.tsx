@@ -71,7 +71,7 @@ async function Matches() {
                     </th>
                     <td><MatchScore match={match} /></td>
                     <td>{location(job)}</td>
-                    <td>{formatSalaryRange(job.min_salary, job.max_salary)}</td>
+                    <td className="font-mono">{formatSalaryRange(job.min_salary, job.max_salary)}</td>
                     <td><JobLink id={job.id} title={job.title} /></td>
                   </tr>
                 ))}

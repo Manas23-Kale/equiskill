@@ -142,7 +142,7 @@ function MatchesTable({ rows }: { rows: CandidateMatch[] }) {
                 {row.email ? (
                   <>
                     {row.email}
-                    <span className="block">{row.primary_phone}</span>
+                    <span className="block font-mono">{row.primary_phone}</span>
                   </>
                 ) : (
                   <span className="whitespace-nowrap">Not shared</span>

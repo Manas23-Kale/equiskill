@@ -20,6 +20,13 @@
   --good: #14602b;
   --warn: #7a4a00;
   --bad: #a11212;
+  --notice: #f7f9fc;
+  --notice-edge: #0b2a5b;
+  --hairline: #cbd5e1;
+  --login-panel: #e6eaf7;
+  --ticker: #eef3f9;
+  --step-card: #fef4e2;
+  --ticker-accent: #b45309;
 }
 
 :root[data-contrast="high"] {
@@ -41,6 +48,13 @@
   --good: #7dff9b;
   --warn: #ffd166;
   --bad: #ff9c9c;
+  --notice: #000000;
+  --notice-edge: #ffff00;
+  --hairline: #ffffff;
+  --login-panel: #000000;
+  --ticker: #000000;
+  --step-card: #000000;
+  --ticker-accent: #ffff00;
 }
 
 /* Everything is sized in rem, so changing the root scales the whole page. */
@@ -65,14 +79,32 @@
   --color-good: var(--good);
   --color-warn: var(--warn);
   --color-bad: var(--bad);
-  --font-sans: var(--font-noto-sans);
+  --color-notice: var(--notice);
+  --color-notice-edge: var(--notice-edge);
+  --color-hairline: var(--hairline);
+  --color-login-panel: var(--login-panel);
+  --color-ticker: var(--ticker);
+  --color-ticker-accent: var(--ticker-accent);
+  /* Instrument Sans has no rupee sign, so that one comes from Geist Mono. Hindi comes from the device's own font. */
+  --font-sans: var(--font-instrument-sans), var(--font-geist-mono), Arial, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, Consolas, monospace;
+}
+
+/* Reading text is about a tenth larger than Tailwind's own sizes. Page titles and spacing keep theirs. */
+@theme {
+  --text-xs: 0.8125rem;
+  --text-sm: 0.96875rem;
+  --text-base: 1.09375rem;
+  --text-lg: 1.21875rem;
+  --text-xl: 1.34375rem;
 }
 
 @layer base {
   body {
+    font-size: var(--text-base);
     background: var(--page);
     color: var(--ink);
-    font-family: var(--font-sans), Arial, sans-serif;
+    font-family: var(--font-sans);
   }
   :focus-visible {
     outline: 3px solid var(--focus);
@@ -81,6 +113,9 @@
   /* On navy, the page focus colour would be too dark to see. */
   .on-navy :focus-visible {
     outline-color: var(--on-navy);
+  }
+  input[type="tel"] {
+    font-family: var(--font-mono);
   }
   button:not(:disabled) {
     cursor: pointer;
@@ -105,7 +140,7 @@
     @apply text-link underline underline-offset-2;
   }
   .data-table {
-    @apply w-full border-collapse text-left text-sm;
+    @apply w-full border-collapse text-left text-sm tabular-nums;
   }
   .data-table caption {
     @apply px-1 py-2 text-left font-semibold;

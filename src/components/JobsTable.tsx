@@ -54,7 +54,7 @@ export function JobsTable({ query, caption, onPage, onOpen, applied }: Props) {
                   <td>{job.company.name}</td>
                   <td>{job.sector}</td>
                   <td>{job.district}, {STATES[job.state] ?? job.state}</td>
-                  <td>{formatSalaryRange(job.min_salary, job.max_salary)}</td>
+                  <td className="font-mono">{formatSalaryRange(job.min_salary, job.max_salary)}</td>
                   <td>{job.required_skills?.join(", ") || "Not listed"}</td>
                   <td>
                     <button type="button" className={applied[job.id] ? "btn-outline" : "btn"} aria-label={`${applied[job.id] ? "View" : "Apply"}: ${job.title}, ${job.company.name}`} onClick={() => onOpen(job)}>

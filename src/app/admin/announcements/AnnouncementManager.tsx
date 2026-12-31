@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { ErrorNotice, Loading, Notice } from "@/components/ui";
 import { sendJson } from "@/lib/api";
@@ -12,6 +13,7 @@ interface AnnouncementsResponse {
 
 export function AnnouncementManager() {
   const { data, error, loading, reload } = useApi<AnnouncementsResponse>("/api/admin/announcements");
+  const router = useRouter();
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
@@ -23,6 +25,8 @@ export function AnnouncementManager() {
     if (ok) {
       if (method === "POST") setMessage("");
       reload();
+      // The bar at the top of this page shows the announcement too.
+      router.refresh();
     }
     setBusy(false);
   }

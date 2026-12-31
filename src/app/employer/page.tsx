@@ -55,12 +55,12 @@ async function EmployerOverview() {
         <FactTable
           caption="Outcome totals for hires"
           facts={[
-            ["All hires recorded", formatNumber(hires.total)],
-            ["Employed", formatNumber(hires.employed)],
-            ["Apprentices", formatNumber(hires.apprentice)],
-            ["In work 3 months or more", formatNumber(hires.retained.months_3)],
-            ["In work 6 months or more", formatNumber(hires.retained.months_6)],
-            ["In work 12 months or more", formatNumber(hires.retained.months_12)],
+            ["All hires recorded", <span key="n" className="font-mono">{formatNumber(hires.total)}</span>],
+            ["Employed", <span key="n" className="font-mono">{formatNumber(hires.employed)}</span>],
+            ["Apprentices", <span key="n" className="font-mono">{formatNumber(hires.apprentice)}</span>],
+            ["In work 3 months or more", <span key="n" className="font-mono">{formatNumber(hires.retained.months_3)}</span>],
+            ["In work 6 months or more", <span key="n" className="font-mono">{formatNumber(hires.retained.months_6)}</span>],
+            ["In work 12 months or more", <span key="n" className="font-mono">{formatNumber(hires.retained.months_12)}</span>],
           ]}
         />
       </div>
@@ -175,7 +175,7 @@ async function EmployerOverview() {
                     <td>{job.listing_type === "program" ? "Skilling program" : "Job"}</td>
                     <td>{job.required_skills.join(", ") || "Not listed"}</td>
                     <td>{location(job)}</td>
-                    <td>{formatSalaryRange(job.min_salary, job.max_salary)}</td>
+                    <td className="font-mono">{formatSalaryRange(job.min_salary, job.max_salary)}</td>
                     <td>{JOB_STATUS_LABELS[job.status] ?? job.status}</td>
                     <td>
                       {job.status === "open" || company.verified ? (

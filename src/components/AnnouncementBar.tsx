@@ -1,32 +1,24 @@
-import { connection } from "next/server";
-import { Megaphone } from "lucide-react";
-import { Notice } from "@/components/ui";
+import { Suspense } from "react";
+import { ANNOUNCEMENTS_UNAVAILABLE, currentAnnouncements, NO_ANNOUNCEMENTS } from "@/lib/announcements";
 import { formatDate } from "@/lib/format";
-import { supabaseClient } from "@/lib/supabaseClient";
+import styles from "./AnnouncementBar.module.css";
+import { AnnouncementTicker } from "./AnnouncementTicker";
 
-/** The newest active announcement, always on view. Render inside <Suspense>; it reads fresh data on every request. */
-export async function AnnouncementBar() {
-  await connection();
-  const { data, error } = await supabaseClient
-    .from("announcements")
-    .select("message, created_at")
-    .eq("active", true)
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  if (error) {
-    console.warn("[announcements]", error.message);
-    return <Notice title="Announcements are not available at present." />;
-  }
-  if (!data) return <Notice title="There are no announcements at present." />;
-
+/** The scrolling bar under the navigation of every page. It keeps its height while loading, so the page below does not jump. */
+export function AnnouncementBar() {
   return (
-    <div className="flex items-start gap-3 border-2 border-l-8 border-accent bg-panel p-3 sm:p-4">
-      <Megaphone aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
-      <div className="min-w-0">
-        <p className="font-semibold break-words">{data.message}</p>
-        <p className="mt-1 text-xs text-muted">Published on {formatDate(data.created_at)}</p>
+    <section aria-label="Announcements" className={`${styles.bar} border-y border-hairline bg-ticker text-sm text-notice-edge`}>
+      <div className="mx-auto flex min-h-12 max-w-7xl items-center gap-3 px-4">
+        <Suspense fallback={null}>
+          <BarContent />
+        </Suspense>
       </div>
-    </div>
+    </section>
   );
+}
+
+async function BarContent() {
+  const announcements = await currentAnnouncements();
+  if (!announcements?.length) return <p>{announcements ? NO_ANNOUNCEMENTS : ANNOUNCEMENTS_UNAVAILABLE}</p>;
+  return <AnnouncementTicker items={announcements.map((item) => ({ ...item, date: formatDate(item.created_at) }))} />;
 }

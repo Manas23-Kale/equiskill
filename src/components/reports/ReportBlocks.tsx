@@ -33,7 +33,7 @@ function BlockView({ block }: { block: Block }) {
           {block.items.map((item) => (
             <div key={item.label} className="flex min-w-0 flex-col border border-line border-t-4 border-t-link p-3">
               <dt className="text-sm font-semibold">{item.label}</dt>
-              <dd className="text-xl font-bold break-words sm:text-2xl">{item.value}</dd>
+              <dd className="font-mono text-xl font-bold break-words sm:text-2xl">{item.value}</dd>
               {item.note && <dd className="text-xs text-muted">{item.note}</dd>}
             </div>
           ))}
@@ -71,7 +71,7 @@ function HeatTable({ block }: { block: Extract<Block, { kind: "heat" }> }) {
             <tr key={row.label}>
               <th scope="row" className="whitespace-nowrap">{row.label}</th>
               {row.values.map((value, i) => (
-                <td key={i} style={typeof value === "number" ? { background: `color-mix(in srgb, var(--chart) ${Math.round((value / max) * 45)}%, var(--page))` } : undefined}>
+                <td key={i} className="font-mono" style={typeof value === "number" ? { background: `color-mix(in srgb, var(--chart) ${Math.round((value / max) * 45)}%, var(--page))` } : undefined}>
                   {show(value, block.format)}
                 </td>
               ))}
@@ -122,7 +122,7 @@ function SortableTable({ block }: { block: Extract<Block, { kind: "table" }> }) 
               {row.map((cell, i) => {
                 const format = block.columns[i].format;
                 const text = format ? show(cell as Value, format) : cell;
-                return i === 0 ? <th key={i} scope="row">{text}</th> : <td key={i}>{text}</td>;
+                return i === 0 ? <th key={i} scope="row">{text}</th> : <td key={i} className={format && "font-mono"}>{text}</td>;
               })}
             </tr>
           ))}

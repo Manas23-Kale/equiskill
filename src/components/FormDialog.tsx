@@ -6,7 +6,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 export const closeDialog = (element: Element) => element.closest("dialog")?.close();
 
 /** A modal box. showModal traps focus, and closing returns it to the button that opened the box. */
-export function FormDialog({ title, subtitle, onClose, children }: { title: string; subtitle: string; onClose: () => void; children: ReactNode }) {
+export function FormDialog({ title, subtitle, onClose, children }: { title: string; subtitle: ReactNode; onClose: () => void; children: ReactNode }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const element = dialog.current;

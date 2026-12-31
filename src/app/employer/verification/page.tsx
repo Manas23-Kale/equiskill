@@ -58,7 +58,7 @@ async function Verification() {
               ["Company", company.name],
               ["Sector", company.sector],
               ["Location", `${company.district}, ${STATES[company.state] ?? company.state}`],
-              ["Registration", review?.registration_number ? `${REGISTRATION_TYPES[review.registration_type ?? "other"]}: ${review.registration_number}` : "Not recorded"],
+              ["Registration", review?.registration_number ? <>{REGISTRATION_TYPES[review.registration_type ?? "other"]}: <span className="font-mono">{review.registration_number}</span></> : "Not recorded"],
             ]}
           />
         ) : (

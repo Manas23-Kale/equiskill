@@ -1,0 +1,47 @@
+/*
+From Uiverse.io by Creatlydev - [https://uiverse.io/Creatlydev/dull-moose-30](https://uiverse.io/Creatlydev/dull-moose-30)
+MIT License, Copyright (c) Creatlydev (Samir Yangua Ruiz)
+*/
+
+/* The colours are site tokens where high contrast has to change them. */
+/* Put it in a flex column: it fills the height, so cards in one row match. */
+.es-step-card {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  background-color: var(--page);
+  border: 1px solid var(--hairline);
+  border-radius: 1rem;
+  padding: 0.5rem;
+  color: var(--ink);
+}
+
+.es-step-card__hero {
+  flex: 1;
+  background-color: var(--step-card);
+  border-radius: 0.5rem 0.5rem 0 0;
+  padding: 1.25rem;
+}
+
+.es-step-card__hero-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  color: var(--notice-edge);
+  font-weight: 700;
+}
+
+.es-step-card__title {
+  margin: 1.5rem 0 0.5rem;
+  font-size: 1.5rem;
+  line-height: 1.2;
+  font-weight: 600;
+}
+
+.es-step-card__footer {
+  padding: 0.75rem;
+  font-weight: 700;
+  font-size: 0.875rem;
+}

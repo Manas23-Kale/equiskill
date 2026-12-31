@@ -76,7 +76,7 @@ export function RegisterForm({ initialRole, demo }: { initialRole: Role; demo: b
     return (
       <div className="max-w-2xl space-y-4 border-2 border-link p-5">
         <h2 ref={done} tabIndex={-1} className="text-lg font-bold outline-none">You are registered</h2>
-        <p>Your registration ID is <strong>{loginId}</strong>. Keep a note of it. You can log in with this ID or your mobile number, and the PIN you chose.</p>
+        <p>Your registration ID is <strong className="font-mono">{loginId}</strong>. Keep a note of it. You can log in with this ID or your mobile number, and the PIN you chose.</p>
         {check && <p>We are also emailing this ID to <strong className="break-all">{check.sentTo}</strong> (check spam/promotions if not in inbox).</p>}
         <Notice tone="warn" title={role === "employer" ? "Pending verification" : "Unverified account"}>
           <p>

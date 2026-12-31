@@ -1,0 +1,137 @@
+/*
+From Uiverse.io by gharsh11032000 - https://uiverse.io/gharsh11032000/loud-chicken-53
+MIT License, Copyright (c) gharsh11032000 (Harsh Gupta)
+*/
+
+/* The colours are site tokens from globals.css, so high contrast changes them too. */
+.es-anim-btn {
+  --es-anim-main: var(--notice-edge);
+  --es-anim-hover: var(--page);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 16px 36px;
+  border: 4px solid;
+  border-color: transparent;
+  font-size: 1rem;
+  background-color: inherit;
+  border-radius: 100px;
+  font-weight: 600;
+  color: var(--es-anim-main);
+  box-shadow: 0 0 0 2px var(--es-anim-main);
+  cursor: pointer;
+  overflow: hidden;
+  isolation: isolate;
+  transition: all 0.6s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.es-anim-btn--on-dark {
+  --es-anim-main: var(--on-navy);
+  --es-anim-hover: var(--navy);
+}
+
+.es-anim-btn svg {
+  position: absolute;
+  width: 24px;
+  fill: var(--es-anim-main);
+  z-index: 9;
+  transition: all 0.8s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.es-anim-btn .es-anim-btn__arr-1 {
+  right: 16px;
+}
+
+.es-anim-btn .es-anim-btn__arr-2 {
+  left: -25%;
+}
+
+.es-anim-btn__circle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 20px;
+  aspect-ratio: 1;
+  background-color: var(--es-anim-main);
+  border-radius: 50%;
+  opacity: 0;
+  transition: all 0.8s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.es-anim-btn__text {
+  position: relative;
+  z-index: 1;
+  transform: translateX(-12px);
+  transition: all 0.8s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.es-anim-btn:not(:disabled):hover {
+  box-shadow: 0 0 0 12px transparent;
+  color: var(--es-anim-hover);
+  border-radius: 12px;
+}
+
+.es-anim-btn:not(:disabled):hover .es-anim-btn__arr-1 {
+  right: -25%;
+}
+
+.es-anim-btn:not(:disabled):hover .es-anim-btn__arr-2 {
+  left: 16px;
+}
+
+.es-anim-btn:not(:disabled):hover .es-anim-btn__text {
+  transform: translateX(12px);
+}
+
+.es-anim-btn:not(:disabled):hover svg {
+  fill: var(--es-anim-hover);
+}
+
+.es-anim-btn:not(:disabled):active {
+  scale: 0.95;
+  box-shadow: 0 0 0 4px var(--es-anim-main);
+}
+
+/* 220px is the original size. Wider buttons need more, or the hover text would sit outside the circle. */
+.es-anim-btn:not(:disabled):hover .es-anim-btn__circle {
+  width: max(220px, 115%);
+  opacity: 1;
+}
+
+.es-anim-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* The colours still change, but at once, and nothing slides or shrinks. */
+@media (prefers-reduced-motion: reduce) {
+  .es-anim-btn,
+  .es-anim-btn svg,
+  .es-anim-btn__circle,
+  .es-anim-btn__text {
+    transition: none;
+  }
+  .es-anim-btn:not(:disabled):hover .es-anim-btn__arr-1 {
+    right: 16px;
+  }
+  .es-anim-btn:not(:disabled):hover .es-anim-btn__arr-2 {
+    left: -25%;
+  }
+  .es-anim-btn:not(:disabled):hover .es-anim-btn__text {
+    transform: translateX(-12px);
+  }
+  .es-anim-btn:not(:disabled):active {
+    scale: 1;
+  }
+}
+
+/* Windows contrast themes drop box shadows, so the border has to show the edge. */
+@media (forced-colors: active) {
+  .es-anim-btn {
+    border-width: 2px;
+    border-color: ButtonText;
+  }
+}

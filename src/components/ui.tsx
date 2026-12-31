@@ -25,10 +25,11 @@ export function PageHeading({ title, tag, children }: { title: string; tag?: Rea
   );
 }
 
-export function Section({ title, children }: { title: string; children: ReactNode }) {
+/** "spacious" is for long reading pages with a large page title, such as the home page. */
+export function Section({ title, spacious, children }: { title: string; spacious?: boolean; children: ReactNode }) {
   return (
-    <section className="mt-7">
-      <h2 className="mb-3 border-b-2 border-link pb-1 text-lg font-bold">{title}</h2>
+    <section className={spacious ? "mt-12" : "mt-7"}>
+      <h2 className={`border-b-2 border-link pb-1 text-xl font-bold ${spacious ? "mb-5 sm:text-[1.625rem] sm:leading-9" : "mb-3"}`}>{title}</h2>
       {children}
     </section>
   );

@@ -42,7 +42,7 @@ export function Recommendations({ query }: { query: string }) {
     <div aria-busy={loading}>
       <Applied filters={data.filters} at={data.generated_at} onRefresh={reload} loading={loading} />
       <section className="mt-7">
-        <h2 className="mb-3 border-b-2 border-link pb-1 text-lg font-bold">Recommendations</h2>
+        <h2 className="mb-3 border-b-2 border-link pb-1 text-xl font-bold">Recommendations</h2>
         <p className="mb-3 max-w-3xl text-sm">
           Made by fixed rules from the figures for the filters above, not by an AI model. Each one shows the figure and the limit
           that produced it. Check the local situation before acting.
