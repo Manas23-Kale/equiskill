@@ -29,7 +29,7 @@ export function ActionButton({ url, method = "POST", payload, label, describe }:
 
   return (
     <>
-      <button type="button" className="btn-outline" aria-label={`${label}: ${describe}`} disabled={state !== "idle"} onClick={run}>
+      <button type="button" className="btn-outline" aria-label={`${label}: ${describe}`} disabled={state !== "idle"} aria-busy={state === "busy"} onClick={run}>
         {state === "done" ? "Done" : label}
       </button>
       {error && <p role="alert" className="mt-1 text-xs text-bad">{error}</p>}

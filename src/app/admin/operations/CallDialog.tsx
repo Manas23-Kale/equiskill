@@ -198,7 +198,7 @@ export function CallDialog(props: { target: CallTarget; allowOverride: boolean; 
             <p lang={language} className="mt-1 max-h-60 overflow-y-auto border border-line bg-panel p-3 text-sm break-words whitespace-pre-line" tabIndex={0} role="region" aria-label="Message preview">{message}</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <button type="button" className="btn" disabled={step.name === "calling"} onClick={placeCall}>
+            <button type="button" className="btn" disabled={step.name === "calling"} aria-busy={step.name === "calling"} onClick={placeCall}>
               {step.name === "calling" ? "Calling, please wait" : "Place call"}
             </button>
             <button type="button" className="btn-outline" disabled={step.name === "calling"} onClick={() => setStep({ name: "choose" })}>

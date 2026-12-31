@@ -98,7 +98,7 @@ export function ProofPanel({ stage, proofs, storageOn }: Props) {
             Document
             <input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png" required className="field mt-1 font-normal" />
           </label>
-          <button type="submit" className="btn" disabled={busy}>{busy ? "Please wait" : "Attach proof"}</button>
+          <button type="submit" className="btn" disabled={busy} aria-busy={busy}>{busy ? "Please wait" : "Attach proof"}</button>
           <div role="status">{result && <Notice tone={result.ok ? "good" : "bad"}><p>{result.text}</p></Notice>}</div>
         </form>
       </div>

@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ApplicationCounts } from "@/components/ApplicationCounts";
-import { SectionTabs } from "@/components/SectionTabs";
-import { FactTable, Loading, MilestoneTags, Notice, PageHeading, PortalTag, Section } from "@/components/ui";
+import { PortalHeader } from "@/components/PortalHeader";
+import { FactTable, Loading, MilestoneTags, Notice, Section } from "@/components/ui";
 import { requirePortalSession } from "@/lib/auth";
 import { getMyApplications } from "@/lib/applications";
 import { loadOrSetup } from "@/lib/database";
@@ -18,8 +18,7 @@ export const metadata: Metadata = { title: "Candidate portal" };
 export default function CandidatePage() {
   return (
     <>
-      <PageHeading title="Candidate portal" tag={<PortalTag number="01" />}>Your training record, applications and employment outcome.</PageHeading>
-      <SectionTabs portal="candidate" current="/candidate" />
+      <PortalHeader portal="candidate" current="/candidate" />
       <Suspense fallback={<Loading label="Loading your record" />}>
         <CandidateRecord />
       </Suspense>

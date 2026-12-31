@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { SectionTabs } from "@/components/SectionTabs";
-import { Loading, Notice, PageHeading, PortalTag, Section, TableScroll } from "@/components/ui";
+import { PortalHeader } from "@/components/PortalHeader";
+import { Loading, Notice, Section, TableScroll } from "@/components/ui";
 import { requirePortalSession } from "@/lib/auth";
 import { demoIsOn, isDemoId } from "@/lib/demo";
 import { formatDateTime } from "@/lib/format";
@@ -15,8 +15,7 @@ export const metadata: Metadata = { title: "Follow-up calls" };
 export default function OperationsPage() {
   return (
     <>
-      <PageHeading title="Follow-up calls" tag={<PortalTag number="03" />}>Find a candidate, call their primary or secondary contact, update their outcome, and check the call log.</PageHeading>
-      <SectionTabs portal="admin" current="/admin/operations" />
+      <PortalHeader portal="admin" current="/admin/operations" />
       <Suspense fallback={<Loading label="Loading outcomes" />}>
         <Operations />
       </Suspense>

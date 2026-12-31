@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Loading, PageHeading } from "@/components/ui";
+import { T } from "@/i18n/LocaleContext";
 import { getSession, PORTAL_PATHS, type Role } from "@/lib/auth";
 import { demoIsOn } from "@/lib/demo";
 import { LoginFlow } from "./LoginFlow";
@@ -11,12 +12,10 @@ export const metadata: Metadata = { title: "Log in" };
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <>
-      <PageHeading title="Log in">
-        {demoIsOn()
-          ? "This login is part of a demonstration. It is not connected to Skill India Digital Hub."
-          : "Use your EquiSkill PIN. This login is not connected to Skill India Digital Hub."}
+      <PageHeading title={<T k="logIn" />}>
+        <T k={demoIsOn() ? "login.demo" : "login.lead"} />
       </PageHeading>
-      <Suspense fallback={<Loading label="Loading the login form" />}>
+      <Suspense fallback={<Loading label={<T k="login.loading" />} />}>
         <LoginGate searchParams={searchParams} />
       </Suspense>
     </>

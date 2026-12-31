@@ -33,7 +33,7 @@ function CompanyCard({ row, isDemoReviewer }: { row: QueuedCompany; isDemoReview
   const { documents, contacts } = company;
   const closedToDemo = isDemoReviewer && documents.some((item) => !item.from_demo);
   return (
-    <li className="border border-line p-4">
+    <li className="lift border border-line p-4">
       <h3 className="mb-2 font-bold">{company.name}</h3>
       <div className="grid items-start gap-5 lg:grid-cols-2">
         <FactTable

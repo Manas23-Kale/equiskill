@@ -36,7 +36,7 @@ export function CompanyDetailsForm({ company, registration, rejected }: Props) {
       <SelectField label="State or UT" name="state" options={Object.entries(STATES)} defaultValue={company.state} required />
       <TextField label="District" name="district" defaultValue={company.district} minLength={2} maxLength={60} required />
       <RegistrationFields type={registration.type} number={registration.number} />
-      <button type="submit" className="btn" disabled={busy}>{busy ? "Please wait" : rejected ? "Send for review again" : "Save details"}</button>
+      <button type="submit" className="btn" disabled={busy} aria-busy={busy}>{busy ? "Please wait" : rejected ? "Send for review again" : "Save details"}</button>
       <div role="status">{result && <Notice tone={result.ok ? "good" : "bad"}><p>{result.text}</p></Notice>}</div>
     </form>
   );

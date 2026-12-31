@@ -1,0 +1,83 @@
+import type { Locale } from "./locales";
+
+/** Words in lists and tables, by their English label: states, sectors, qualifications and statuses. [Hindi, Marathi] */
+const OPTIONS: Record<string, [hi: string, mr: string]> = {
+  "Andaman and Nicobar Islands": ["अंडमान और निकोबार द्वीपसमूह", "अंदमान आणि निकोबार बेटे"],
+  "Andhra Pradesh": ["आंध्र प्रदेश", "आंध्र प्रदेश"],
+  "Arunachal Pradesh": ["अरुणाचल प्रदेश", "अरुणाचल प्रदेश"],
+  Assam: ["असम", "आसाम"],
+  Bihar: ["बिहार", "बिहार"],
+  Chandigarh: ["चंडीगढ़", "चंदीगड"],
+  Chhattisgarh: ["छत्तीसगढ़", "छत्तीसगड"],
+  "Dadra and Nagar Haveli and Daman and Diu": ["दादरा और नगर हवेली और दमन और दीव", "दादरा आणि नगर हवेली आणि दमण आणि दीव"],
+  Delhi: ["दिल्ली", "दिल्ली"],
+  Goa: ["गोवा", "गोवा"],
+  Gujarat: ["गुजरात", "गुजरात"],
+  Haryana: ["हरियाणा", "हरियाणा"],
+  "Himachal Pradesh": ["हिमाचल प्रदेश", "हिमाचल प्रदेश"],
+  "Jammu and Kashmir": ["जम्मू और कश्मीर", "जम्मू आणि काश्मीर"],
+  Jharkhand: ["झारखंड", "झारखंड"],
+  Karnataka: ["कर्नाटक", "कर्नाटक"],
+  Kerala: ["केरल", "केरळ"],
+  Ladakh: ["लद्दाख", "लडाख"],
+  Lakshadweep: ["लक्षद्वीप", "लक्षद्वीप"],
+  "Madhya Pradesh": ["मध्य प्रदेश", "मध्य प्रदेश"],
+  Maharashtra: ["महाराष्ट्र", "महाराष्ट्र"],
+  Manipur: ["मणिपुर", "मणिपूर"],
+  Meghalaya: ["मेघालय", "मेघालय"],
+  Mizoram: ["मिज़ोरम", "मिझोराम"],
+  Nagaland: ["नागालैंड", "नागालँड"],
+  Odisha: ["ओडिशा", "ओडिशा"],
+  Puducherry: ["पुदुचेरी", "पुदुच्चेरी"],
+  Punjab: ["पंजाब", "पंजाब"],
+  Rajasthan: ["राजस्थान", "राजस्थान"],
+  Sikkim: ["सिक्किम", "सिक्कीम"],
+  "Tamil Nadu": ["तमिलनाडु", "तामिळनाडू"],
+  Telangana: ["तेलंगाना", "तेलंगणा"],
+  Tripura: ["त्रिपुरा", "त्रिपुरा"],
+  "Uttar Pradesh": ["उत्तर प्रदेश", "उत्तर प्रदेश"],
+  Uttarakhand: ["उत्तराखंड", "उत्तराखंड"],
+  "West Bengal": ["पश्चिम बंगाल", "पश्चिम बंगाल"],
+
+  Agriculture: ["कृषि", "कृषी"],
+  Automotive: ["ऑटोमोटिव", "ऑटोमोटिव्ह"],
+  Construction: ["निर्माण", "बांधकाम"],
+  Electronics: ["इलेक्ट्रॉनिक्स", "इलेक्ट्रॉनिक्स"],
+  Healthcare: ["स्वास्थ्य सेवा", "आरोग्य सेवा"],
+  "IT-ITeS": ["आईटी-आईटीईएस", "आयटी-आयटीईएस"],
+  "Retail and Logistics": ["खुदरा और लॉजिस्टिक्स", "किरकोळ विक्री आणि लॉजिस्टिक्स"],
+  "Textiles and Apparel": ["वस्त्र और परिधान", "वस्त्रोद्योग आणि कपडे"],
+  "Tourism and Hospitality": ["पर्यटन और आतिथ्य", "पर्यटन आणि आदरातिथ्य"],
+
+  "Class 10": ["कक्षा 10", "इयत्ता 10 वी"],
+  "Class 12": ["कक्षा 12", "इयत्ता 12 वी"],
+  ITI: ["आईटीआई", "आयटीआय"],
+  Diploma: ["डिप्लोमा", "डिप्लोमा"],
+  Graduate: ["स्नातक", "पदवीधर"],
+  Postgraduate: ["स्नातकोत्तर", "पदव्युत्तर"],
+
+  "In training": ["प्रशिक्षण जारी", "प्रशिक्षण सुरू"],
+  Graduated: ["प्रशिक्षण पूरा", "प्रशिक्षण पूर्ण"],
+  "Dropped out": ["बीच में छोड़ा", "मध्येच सोडले"],
+  Employed: ["नौकरी में", "नोकरीत"],
+  "Self-employed": ["स्वरोज़गार", "स्वयंरोजगार"],
+  Apprentice: ["अप्रेंटिस", "अप्रेंटिस"],
+  Unemployed: ["बेरोज़गार", "बेरोजगार"],
+  "Not in labour force": ["काम की तलाश में नहीं", "काम शोधत नाही"],
+
+  "CIN (company identification number)": ["CIN (कंपनी पहचान संख्या)", "CIN (कंपनी ओळख क्रमांक)"],
+  "Udyam (MSME) number": ["उद्यम (MSME) संख्या", "उद्यम (MSME) क्रमांक"],
+  "Other registration number": ["दूसरी पंजीकरण संख्या", "इतर नोंदणी क्रमांक"],
+
+  Applied: ["आवेदन किया", "अर्ज केला"],
+  "In review": ["समीक्षा में", "तपासणी सुरू"],
+  Shortlisted: ["शॉर्टलिस्ट", "शॉर्टलिस्ट"],
+  Selected: ["चयनित", "निवड झाली"],
+  Rejected: ["अस्वीकृत", "नाकारला"],
+  Withdrawn: ["वापस लिया", "मागे घेतला"],
+};
+
+/** A word without a translation stays in English. */
+export function translateOption(label: string, locale: Locale): string {
+  return (locale !== "en" && OPTIONS[label]?.[locale === "hi" ? 0 : 1]) || label;
+}

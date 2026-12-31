@@ -83,7 +83,7 @@ export function DocumentsPanel({ documents, canChange, storageOn, demo }: Props)
           )}
           <SelectField label="Document type" name="document_type" options={Object.entries(COMPANY_DOCUMENTS)} required />
           <TextField label="File (PDF, PNG or JPG, up to 4 MB)" name="file" type="file" accept=".pdf,.png,.jpg,.jpeg" required />
-          <button type="submit" className="btn" disabled={busy}>{busy ? "Please wait" : "Upload document"}</button>
+          <button type="submit" className="btn" disabled={busy} aria-busy={busy}>{busy ? "Please wait" : "Upload document"}</button>
           <div role="status">{result && <Notice tone={result.ok ? "good" : "bad"}><p>{result.text}</p></Notice>}</div>
         </form>
       )}

@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ActionButton } from "@/components/ActionButton";
-import { SectionTabs } from "@/components/SectionTabs";
-import { Loading, Notice, PageHeading, PortalTag, Section, TableScroll } from "@/components/ui";
+import { PortalHeader } from "@/components/PortalHeader";
+import { Loading, Notice, Section, TableScroll } from "@/components/ui";
 import { requirePortalSession } from "@/lib/auth";
 import { loadOrSetup } from "@/lib/database";
 import { formatDate } from "@/lib/format";
@@ -17,8 +17,7 @@ export const metadata: Metadata = { title: "Verification" };
 export default function VerificationPage() {
   return (
     <>
-      <PageHeading title="Verification" tag={<PortalTag number="03" />}>Check employers, new registrations and proof of employment.</PageHeading>
-      <SectionTabs portal="admin" current="/admin/verification" />
+      <PortalHeader portal="admin" current="/admin/verification" />
       <Suspense fallback={<Loading label="Loading records to check" />}>
         <Queues />
       </Suspense>

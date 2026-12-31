@@ -1,5 +1,7 @@
 import "server-only";
 import { createHmac, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
+import { authMessage } from "@/i18n/authMessages";
+import type { Locale } from "@/i18n/locales";
 import { assertOk } from "@/lib/database";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 
@@ -7,12 +9,12 @@ const KEY_BYTES = 32;
 const COMMON = ["112233", "121212", "123123", "123321", "101010", "202020", "131313", "102030"];
 
 /** Why a new PIN cannot be used, or null when it is fine. */
-export function pinProblem(pin: unknown, phone: string | null): string | null {
-  if (typeof pin !== "string" || !/^\d{6}$/.test(pin)) return "Choose a PIN of 6 digits.";
+export function pinProblem(pin: unknown, phone: string | null, locale: Locale = "en"): string | null {
+  if (typeof pin !== "string" || !/^\d{6}$/.test(pin)) return authMessage(locale, "pinDigits");
   const steps = new Set([...pin].slice(1).map((digit, index) => Number(digit) - Number(pin[index])));
   const isRun = steps.size === 1 && [0, 1, -1].includes([...steps][0]);
   if (isRun || COMMON.includes(pin) || phone?.includes(pin)) {
-    return "This PIN is too easy to guess. Do not use repeated digits, digits in order or part of your mobile number.";
+    return authMessage(locale, "pinTooEasy");
   }
   return null;
 }

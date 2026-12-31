@@ -4,8 +4,8 @@ import { Suspense } from "react";
 import { ActionButton } from "@/components/ActionButton";
 import { FilterSelect } from "@/components/FilterSelect";
 import { MatchNote, MatchScore, ReadinessTag } from "@/components/MatchScore";
-import { SectionTabs } from "@/components/SectionTabs";
-import { Loading, Notice, PageHeading, PortalTag, TableScroll } from "@/components/ui";
+import { PortalHeader } from "@/components/PortalHeader";
+import { Loading, Notice, TableScroll } from "@/components/ui";
 import { getApplicants, type Applicant } from "@/lib/applications";
 import { requirePortalSession } from "@/lib/auth";
 import { loadOrSetup } from "@/lib/database";
@@ -27,8 +27,7 @@ const ACTIONS: [status: ApplicationStatus, label: string][] = [
 export default function ApplicantsPage({ searchParams }: PageProps<"/employer/applicants">) {
   return (
     <>
-      <PageHeading title="Applicants" tag={<PortalTag number="02" />}>People who applied to your listings. They see every status you set.</PageHeading>
-      <SectionTabs portal="employer" current="/employer/applicants" />
+      <PortalHeader portal="employer" current="/employer/applicants" />
       <Suspense fallback={<Loading label="Loading applicants" />}>
         <Applicants searchParams={searchParams} />
       </Suspense>

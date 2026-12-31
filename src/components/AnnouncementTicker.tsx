@@ -1,14 +1,16 @@
 "use client";
 
-import { Pause, Play } from "lucide-react";
+import { Megaphone, Pause, Play } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { useLocale } from "@/i18n/LocaleContext";
 import type { Announcement } from "@/lib/announcements";
 import styles from "./AnnouncementBar.module.css";
 
 const PIXELS_PER_SECOND = 50;
 
 export function AnnouncementTicker({ items }: { items: (Announcement & { date: string })[] }) {
+  const { t } = useLocale();
   const [paused, setPaused] = useState(false);
 
   // Roughly how wide the items are, to repeat short ones across a wide screen and keep one reading speed for all.
@@ -34,7 +36,14 @@ export function AnnouncementTicker({ items }: { items: (Announcement & { date: s
 
   return (
     <>
-      <Link href="/announcements" className="shrink-0 py-1.5 font-bold text-ticker-accent underline underline-offset-2">Announcements</Link>
+      {/* An icon on phones, where the word would leave the message too little room. */}
+      <Link
+        href="/announcements"
+        className="flex shrink-0 items-center py-1.5 font-bold text-ticker-accent underline underline-offset-2 max-sm:-ml-2 max-sm:size-10 max-sm:justify-center max-sm:py-0 pointer-coarse:min-h-10"
+      >
+        <Megaphone aria-hidden="true" className="size-5 sm:hidden" />
+        <span className="max-sm:sr-only">{t("ann.title")}</span>
+      </Link>
       <div className={styles.window}>
         <div className={styles.track} data-paused={paused} style={{ animationDuration: `${Math.round((width * repeats) / PIXELS_PER_SECOND)}s` }}>
           {half(0)}
@@ -43,8 +52,8 @@ export function AnnouncementTicker({ items }: { items: (Announcement & { date: s
       </div>
       <button
         type="button"
-        className={`${styles.toggle} flex size-8 shrink-0 items-center justify-center border border-notice-edge`}
-        aria-label={paused ? "Resume scrolling announcements" : "Pause scrolling announcements"}
+        className={`${styles.toggle} flex size-8 shrink-0 pointer-coarse:size-10 items-center justify-center rounded-full border border-notice-edge hover:bg-notice-edge hover:text-page motion-safe:transition-colors motion-safe:duration-200`}
+        aria-label={t(paused ? "ann.resume" : "ann.pause")}
         onClick={() => setPaused(!paused)}
       >
         {paused ? <Play aria-hidden="true" className="size-4" /> : <Pause aria-hidden="true" className="size-4" />}

@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { PageHeading } from "@/components/ui";
+import { T } from "@/i18n/LocaleContext";
 
 export default function NotFound() {
   return (
     <>
-      <PageHeading title="Page not found">The address may be wrong, or the page may have moved.</PageHeading>
-      <Link href="/" className="btn">Go to the home page</Link>
+      <PageHeading title={<T k="notFoundTitle" />}><T k="notFoundText" /></PageHeading>
+      <Link href="/" className="btn"><T k="notFoundHome" /></Link>
     </>
   );
 }

@@ -95,7 +95,7 @@ function OutcomeForm({ id, review, onSaved }: { id: string; review: OutcomeRevie
       </p>
       {error && <div role="alert"><Notice tone="bad"><p>{error}</p></Notice></div>}
       <div className="flex flex-wrap gap-2">
-        <button type="submit" className="btn" disabled={busy}>{busy ? "Saving" : "Save changes"}</button>
+        <button type="submit" className="btn" disabled={busy} aria-busy={busy}>{busy ? "Saving" : "Save changes"}</button>
         <button type="button" className="btn-outline" onClick={(event) => closeDialog(event.currentTarget)}>Cancel</button>
       </div>
     </form>

@@ -84,7 +84,7 @@ export function CertificatesPanel({ certificates, storageOn }: Props) {
             : "File upload is not open yet, so only the file's name is saved. The file stays on this device."}
         </p>
         <p className="text-sm text-muted">Certificates you add are not checked by EquiSkill.</p>
-        <button type="submit" className="btn" disabled={busy}>{busy ? "Please wait" : "Add certificate"}</button>
+        <button type="submit" className="btn" disabled={busy} aria-busy={busy}>{busy ? "Please wait" : "Add certificate"}</button>
         <div role="status">{result && <Notice tone={result.ok ? "good" : "bad"}><p>{result.text}</p></Notice>}</div>
       </form>
     </div>

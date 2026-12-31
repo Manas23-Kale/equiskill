@@ -1,4 +1,6 @@
 import { after } from "next/server";
+import { authMessage, type AuthMessageKey } from "@/i18n/authMessages";
+import { toLocale, type Locale } from "@/i18n/locales";
 import { createSession, PORTAL_PATHS, type Session } from "@/lib/auth";
 import { errorResponse, SetupError } from "@/lib/database";
 import { isDemoLogin } from "@/lib/demo";
@@ -18,20 +20,21 @@ const MAX_PIN_TRIES_DAILY = 20;
 const MAX_PER_ADDRESS = 60;
 
 // One answer for a wrong ID, role or PIN, so nobody can find out who has an account.
-const NO_MATCH =
-  "These details do not match an account for this portal. If you share your mobile number with another account, use your SIDH or registration ID.";
+const noMatch = (locale: Locale) => refuse(locale, "noMatch", 401);
 
 /**
  * First step of login: { sidh_id, role, pin }. Answers in one of three ways:
  *   - a demo login gets a code to show on screen (no PIN is asked for);
  *   - with an OTP provider connected, a correct PIN gets a code sent to the person;
  *   - without one, a correct PIN logs candidates and employers in. Reviewers always need an OTP.
+ * An optional { locale } sets the language of the email and of any message; anything unknown means English.
  * With { forgot_pin: true } instead of a PIN, it sends a code that can only be used to set a new PIN.
  */
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
+  const locale = toLocale(body?.locale);
   if (typeof body?.sidh_id !== "string" || !body.sidh_id.trim()) {
-    return Response.json({ error: "Enter your SIDH ID, registration ID or mobile number." }, { status: 400 });
+    return refuse(locale, "enterId", 400);
   }
 
   try {
@@ -42,31 +45,31 @@ export async function POST(request: Request) {
     }
 
     const wait = await takeLimits([perAddress(request, "otp-request", MAX_PER_ADDRESS, WINDOW_SECONDS)]);
-    if (wait) return tooManyRequests(wait);
-    if (body.forgot_pin === true) return await sendResetCode(profile);
+    if (wait) return tooManyRequests(wait, locale);
+    if (body.forgot_pin === true) return await sendResetCode(profile, locale);
 
     if (typeof body.pin !== "string" || !/^\d{6}$/.test(body.pin)) {
-      return Response.json({ error: "Enter your 6-digit PIN." }, { status: 400 });
+      return refuse(locale, "enterPin", 400);
     }
     const tries = pinLimits(body, profile);
     const pinWait = await takeLimits(tries);
     // Without a working limit, a PIN could be guessed.
     if (pinWait === null) throw new SetupError();
-    if (pinWait > 0) return tooManyRequests(pinWait);
+    if (pinWait > 0) return tooManyRequests(pinWait, locale);
     if (!(await pinMatches(profile?.id ?? null, body.pin)) || !profile) {
-      return Response.json({ error: NO_MATCH }, { status: 401 });
+      return noMatch(locale);
     }
     await clearLimits(tries);
 
-    if (otpIsOn()) return await sendLoginCode(profile);
+    if (otpIsOn()) return await sendLoginCode(profile, locale);
     const role = profile.role as Session["role"];
     if (role === "admin") {
-      return Response.json({ error: "Reviewer logins need an OTP, and OTP delivery is not connected yet." }, { status: 503 });
+      return refuse(locale, "reviewerNeedsOtp", 503);
     }
     await createSession({ profile_id: profile.id, sidh_id: profile.sidh_id, role, company_id: profile.company_id });
     return Response.json({ success: true, redirectTo: PORTAL_PATHS[role] }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
-    return errorResponse("request-otp", error);
+    return errorResponse("request-otp", error, locale);
   }
 }
 
@@ -79,21 +82,16 @@ function pinLimits(body: { sidh_id: string; role?: unknown }, profile: LoginProf
   ];
 }
 
-async function sendLoginCode(profile: LoginProfile): Promise<Response> {
+async function sendLoginCode(profile: LoginProfile, locale: Locale): Promise<Response> {
   const channels = otpChannels(profile);
   if (channels.length === 0) {
-    return Response.json({ error: "We cannot send an OTP to this account. Please contact the project team." }, { status: 503 });
+    return refuse(locale, "cannotSendOtp", 503);
   }
   const wait = await waitForId(profile.sidh_id);
-  if (wait) return tooManyRequests(wait);
+  if (wait) return tooManyRequests(wait, locale);
 
-  const sentBy = await sendCode(profile, channels, "login");
-  if (!sentBy) {
-    return Response.json(
-      { error: "The OTP could not be sent. Wait a minute and try again.", retry_after: RESEND_SECONDS },
-      { status: 502 },
-    );
-  }
+  const sentBy = await sendCode(profile, channels, "login", locale);
+  if (!sentBy) return refuse(locale, "otpNotSent", 502, { retry_after: RESEND_SECONDS });
   return reply({
     resend_after: RESEND_SECONDS,
     sms_sent_to: sentBy.name === "sms" ? sentBy.masked : null,
@@ -102,19 +100,14 @@ async function sendLoginCode(profile: LoginProfile): Promise<Response> {
 }
 
 /** Always gives the same answer, whether or not the account exists. */
-async function sendResetCode(profile: LoginProfile | null): Promise<Response> {
-  if (!otpIsOn()) {
-    return Response.json(
-      { error: "A PIN can be reset only by OTP, and OTP delivery is not connected yet. Please contact the project team." },
-      { status: 503 },
-    );
-  }
+async function sendResetCode(profile: LoginProfile | null, locale: Locale): Promise<Response> {
+  if (!otpIsOn()) return refuse(locale, "resetNeedsOtp", 503);
   if (profile) {
     // Sent after the reply, because waiting for the mail server would show that the account exists.
     after(async () => {
       try {
         const channels = otpChannels(profile);
-        if (channels.length > 0 && !(await waitForId(profile.sidh_id))) await sendCode(profile, channels, "reset");
+        if (channels.length > 0 && !(await waitForId(profile.sidh_id))) await sendCode(profile, channels, "reset", locale);
       } catch (error) {
         console.error("[request-otp] reset:", error instanceof Error ? error.message : "unknown error");
       }
@@ -122,6 +115,9 @@ async function sendResetCode(profile: LoginProfile | null): Promise<Response> {
   }
   return reply({ resend_after: RESEND_SECONDS });
 }
+
+const refuse = (locale: Locale, key: AuthMessageKey, status: number, extra?: object) =>
+  Response.json({ error: authMessage(locale, key), ...extra }, { status });
 
 const reply = (details: object) =>
   Response.json(

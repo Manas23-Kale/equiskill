@@ -3,8 +3,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ActionButton } from "@/components/ActionButton";
 import { ApplicationCounts } from "@/components/ApplicationCounts";
-import { SectionTabs } from "@/components/SectionTabs";
-import { Loading, Notice, PageHeading, PortalTag, TableScroll } from "@/components/ui";
+import { PortalHeader } from "@/components/PortalHeader";
+import { Loading, Notice, TableScroll } from "@/components/ui";
 import { getMyApplications } from "@/lib/applications";
 import { requirePortalSession } from "@/lib/auth";
 import { loadOrSetup } from "@/lib/database";
@@ -16,8 +16,7 @@ export const metadata: Metadata = { title: "My applications" };
 export default function ApplicationsPage() {
   return (
     <>
-      <PageHeading title="My applications" tag={<PortalTag number="01" />}>Jobs and programs you applied for, and what each employer decided.</PageHeading>
-      <SectionTabs portal="candidate" current="/candidate/applications" />
+      <PortalHeader portal="candidate" current="/candidate/applications" />
       <Suspense fallback={<Loading label="Loading your applications" />}>
         <Applications />
       </Suspense>

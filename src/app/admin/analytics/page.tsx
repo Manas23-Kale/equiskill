@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Form from "next/form";
 import Link from "next/link";
 import { Suspense } from "react";
-import { SectionTabs } from "@/components/SectionTabs";
-import { Loading, Notice, PageHeading, PortalTag } from "@/components/ui";
+import { PortalHeader } from "@/components/PortalHeader";
+import { Loading, Notice } from "@/components/ui";
 import { requirePortalSession } from "@/lib/auth";
 import { loadOrSetup } from "@/lib/database";
 import { DATA_NOTES } from "@/lib/reports/blocks";
@@ -30,8 +30,7 @@ const MODULES: Record<string, string> = {
 export default function AnalyticsPage({ searchParams }: PageProps<"/admin/analytics">) {
   return (
     <>
-      <PageHeading title="Analytics and reports" tag={<PortalTag number="03" />}>One set of filters for every chart, table, recommendation and PDF.</PageHeading>
-      <SectionTabs portal="admin" current="/admin/analytics" />
+      <PortalHeader portal="admin" current="/admin/analytics" />
       <Suspense fallback={<Loading label="Loading filters" />}>
         <Analytics searchParams={searchParams} />
       </Suspense>
@@ -84,12 +83,12 @@ async function Analytics({ searchParams }: Pick<PageProps<"/admin/analytics">, "
         </ul>
       </details>
 
-      <nav aria-label="Analysis" className="mb-5 border border-line p-2">
+      <nav aria-label="Analysis" className="mb-5 rounded-lg border border-line p-2">
         <ul className="flex flex-wrap gap-1">
           {Object.entries(MODULES).map(([name, label]) => (
             <li key={name}>
               <Link href={linkTo(name)} scroll={false} aria-current={name === view ? "page" : undefined}
-                className={`block px-3 py-2 text-sm font-semibold hover:underline ${name === view ? "bg-navy text-on-navy underline" : "text-link"}`}>
+                className={`flex min-h-10 items-center rounded-full border px-4 py-2 text-sm font-semibold pointer-coarse:min-h-11 motion-safe:transition-colors motion-safe:duration-200 ${name === view ? "border-link bg-navy text-on-navy forced-colors:underline" : "border-transparent text-link hover:border-link hover:bg-ticker"}`}>
                 {label}
               </Link>
             </li>

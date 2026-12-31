@@ -1,4 +1,6 @@
 import { after } from "next/server";
+import { authMessage, type AuthMessageKey } from "@/i18n/authMessages";
+import { toLocale } from "@/i18n/locales";
 import { cleanRegistration } from "@/lib/company";
 import { errorResponse, SetupError, isMissingSchema } from "@/lib/database";
 import { demoIsOn } from "@/lib/demo";
@@ -17,19 +19,21 @@ const MAX_PER_HOUR = 100;
 const MAX_PER_ADDRESS = 40;
 const MAX_CODES_PER_ADDRESS = 60;
 const CODE_WINDOW_SECONDS = 15 * 60;
-const ALREADY_REGISTERED = "This mobile number is already registered for this role. Log in instead.";
 
 /**
  * Creates an unverified candidate or employer account. Reviewer accounts cannot be self-registered.
  * With email connected, the first request only sends a code to the address and answers 202. The same
  * request with { otp_code } then creates the account, so a mistyped address never gets one.
+ * An optional { locale } sets the language of both emails and of any message; anything unknown means English.
  */
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
+  const locale = toLocale(body?.locale);
+  const refuse = (key: AuthMessageKey, status = 400) => Response.json({ error: authMessage(locale, key) }, { status });
 
   const role = cleanChoice(body?.role, ["candidate", "employer"]);
-  if (!role) return badRequest("Choose candidate or employer.");
-  if (body.consent_terms !== true) return badRequest("Agree to the terms of use and privacy notes to register.");
+  if (!role) return refuse("chooseRole");
+  if (body.consent_terms !== true) return refuse("agreeToTerms");
 
   const account = {
     role,
@@ -40,25 +44,25 @@ export async function POST(request: Request) {
     district: cleanText(body.district, 2, 60),
     sector: cleanSector(body.sector),
   };
-  if (!account.full_name) return badRequest("Enter your full name.");
-  if (!account.primary_phone) return badRequest("Enter a 10-digit Indian mobile number.");
-  if (!account.email) return badRequest("Enter a valid email address.");
-  if (!account.state) return badRequest("Choose a state from the list.");
-  if (!account.district) return badRequest("Enter your district.");
-  if (!account.sector) return badRequest("Choose a sector from the list.");
+  if (!account.full_name) return refuse("fullName");
+  if (!account.primary_phone) return refuse("mobile");
+  if (!account.email) return refuse("email");
+  if (!account.state) return refuse("state");
+  if (!account.district) return refuse("district");
+  if (!account.sector) return refuse("sector");
 
   const secondaryPhone = body.secondary_phone ? cleanMobile(body.secondary_phone) : null;
-  if (body.secondary_phone && !secondaryPhone) return badRequest("The secondary phone must be a 10-digit Indian mobile number.");
-  if (secondaryPhone === account.primary_phone) return badRequest("The secondary phone must be different from your own.");
+  if (body.secondary_phone && !secondaryPhone) return refuse("secondaryMobile");
+  if (secondaryPhone === account.primary_phone) return refuse("secondarySame");
 
-  const weakPin = pinProblem(body.pin, account.primary_phone);
+  const weakPin = pinProblem(body.pin, account.primary_phone, locale);
   if (weakPin) return badRequest(weakPin);
 
   let details;
   if (role === "employer") {
     const companyName = cleanText(body.company_name, 2, 120);
-    if (!companyName) return badRequest("Enter your company name.");
-    const registration = cleanRegistration(body);
+    if (!companyName) return refuse("companyName");
+    const registration = cleanRegistration(body, locale);
     if ("problem" in registration) return badRequest(registration.problem);
     details = { company_name: companyName, ...registration.registration };
   } else {
@@ -75,10 +79,10 @@ export async function POST(request: Request) {
       share_contact: visible && body.share_contact === true,
       consent_followup: canChoose && body.consent_followup === true,
     };
-    if (!details.training_provider) return badRequest("Enter your training provider.");
-    if (!details.qualification) return badRequest("Choose your qualification.");
-    if (!details.graduate_status) return badRequest("Choose your training status.");
-    if (!details.employment_status) return badRequest("Choose your employment status.");
+    if (!details.training_provider) return refuse("trainingProvider");
+    if (!details.qualification) return refuse("qualification");
+    if (!details.graduate_status) return refuse("trainingStatus");
+    if (!details.employment_status) return refuse("employmentStatus");
   }
 
   try {
@@ -90,37 +94,37 @@ export async function POST(request: Request) {
     // Count-only requests return no error details, so a missing column shows up as an empty message.
     if (recent.error) throw recent.error.message ? new Error(recent.error.message) : new SetupError();
     if ((recent.count ?? 0) >= MAX_PER_HOUR) {
-      return Response.json({ error: "Registration is busy. Please try again in an hour." }, { status: 429 });
+      return refuse("registrationBusy", 429);
     }
 
     if (emailOtpIsOn()) {
       const codeWait = await takeLimits([perAddress(request, "register-code", MAX_CODES_PER_ADDRESS, CODE_WINDOW_SECONDS)]);
-      if (codeWait) return tooManyRequests(codeWait);
+      if (codeWait) return tooManyRequests(codeWait, locale);
       const taken = await supabaseAdmin.from("profiles").select("id").eq("primary_phone", account.primary_phone).eq("role", role).limit(1);
       if (taken.error) throw new Error(taken.error.message);
-      if (taken.data.length > 0) return Response.json({ error: ALREADY_REGISTERED }, { status: 409 });
-      const answer = await confirmNewEmail(account.email, body.otp_code);
+      if (taken.data.length > 0) return refuse("alreadyRegistered", 409);
+      const answer = await confirmNewEmail(account.email, body.otp_code, locale);
       if (answer) return answer;
     }
 
     const wait = await takeLimits([perAddress(request, "register", MAX_PER_ADDRESS, 60 * 60)]);
-    if (wait) return tooManyRequests(wait);
+    if (wait) return tooManyRequests(wait, locale);
 
     const { data, error } = await supabaseAdmin.rpc(role === "employer" ? "register_employer" : "register_with_pin", {
       p: { ...account, secondary_phone: secondaryPhone, ...details },
       p_pin_hash: await hashPin(body.pin),
     });
     if (error?.code === "23505") {
-      return Response.json({ error: ALREADY_REGISTERED }, { status: 409 });
+      return refuse("alreadyRegistered", 409);
     }
     if (isMissingSchema(error)) throw new SetupError();
     if (error) throw new Error(error.message);
     // After the reply, so a slow or failing mail server never holds up a registration.
     const welcome = { email: account.email, name: account.full_name, loginId: String(data), role };
-    after(() => sendWelcome(welcome));
+    after(() => sendWelcome(welcome, locale));
     return Response.json({ success: true, login_id: data, role, verification_status: "unverified" }, { status: 201 });
   } catch (error) {
-    return errorResponse("register", error);
+    return errorResponse("register", error, locale);
   }
 }
 

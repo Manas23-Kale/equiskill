@@ -101,7 +101,7 @@ export function CreateListing({ company }: Props) {
             <textarea name="description" rows={3} className={field} maxLength={1000} />
           </label>
           <div className="flex flex-wrap gap-2 sm:col-span-2">
-            <button type="submit" className="btn" disabled={busy}>{busy ? "Please wait" : "Create listing"}</button>
+            <button type="submit" className="btn" disabled={busy} aria-busy={busy}>{busy ? "Please wait" : "Create listing"}</button>
             <button type="button" className="btn-outline" disabled={busy} onClick={() => setOpen(false)}>Cancel</button>
           </div>
         </form>

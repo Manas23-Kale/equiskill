@@ -1,5 +1,7 @@
 import "server-only";
 import { createHmac } from "node:crypto";
+import { authMessage } from "@/i18n/authMessages";
+import type { Locale } from "@/i18n/locales";
 import { isMissingSchema } from "@/lib/database";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 
@@ -40,12 +42,16 @@ export function perAddress(request: Request, action: string, max: number, second
   return { key: `${action}:address:${hashedKey(address)}`, max, seconds };
 }
 
-export function tooManyRequests(seconds: number): Response {
+export function tooManyRequests(seconds: number, locale: Locale = "en"): Response {
   const minutes = Math.ceil(seconds / 60);
-  const wait =
-    seconds < 90 ? `${seconds} seconds` : seconds < 5400 ? `${minutes} minutes` : `${Math.ceil(minutes / 60)} hours`;
+  const error =
+    seconds < 90
+      ? authMessage(locale, "waitSeconds", seconds)
+      : seconds < 5400
+        ? authMessage(locale, "waitMinutes", minutes)
+        : authMessage(locale, "waitHours", Math.ceil(minutes / 60));
   return Response.json(
-    { error: `Too many requests. Try again in ${wait}.`, retry_after: seconds },
+    { error, retry_after: seconds },
     { status: 429, headers: { "Retry-After": String(seconds) } },
   );
 }

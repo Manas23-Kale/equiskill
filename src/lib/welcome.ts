@@ -1,4 +1,5 @@
 import "server-only";
+import type { Locale } from "@/i18n/locales";
 import { welcomeEmail } from "@/lib/emails";
 import { sendEmail, smtpIsOn } from "@/lib/mailer";
 import { publicUrl } from "@/lib/twilio";
@@ -12,10 +13,10 @@ function loginUrl(role: string): string | null {
 }
 
 /** Never throws: an account must not depend on this email. */
-export async function sendWelcome(person: { email: string; name: string; loginId: string; role: "candidate" | "employer" }): Promise<void> {
+export async function sendWelcome(person: { email: string; name: string; loginId: string; role: "candidate" | "employer" }, locale: Locale): Promise<void> {
   if (!smtpIsOn()) return;
   try {
-    await sendEmail(person.email, welcomeEmail({ ...person, loginUrl: loginUrl(person.role) }));
+    await sendEmail(person.email, welcomeEmail({ ...person, loginUrl: loginUrl(person.role) }, locale));
   } catch (error) {
     console.error("[welcome-email]", error instanceof Error ? error.message : "unknown error");
   }

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { Notice } from "@/components/ui";
+import { EnglishOnly } from "@/i18n/LocaleContext";
 import { countNewApplicants } from "@/lib/applications";
 import { getSession } from "@/lib/auth";
 import { getCompanyFile } from "@/lib/company";
@@ -9,12 +10,12 @@ import { loadOrSetup } from "@/lib/database";
 /** Shows the company's verification state and waiting applications at the top of every employer page. */
 export default function EmployerLayout({ children }: { children: ReactNode }) {
   return (
-    <>
+    <EnglishOnly notice="portal.english">
       <Suspense fallback={null}>
         <EmployerNotices />
       </Suspense>
       {children}
-    </>
+    </EnglishOnly>
   );
 }
 

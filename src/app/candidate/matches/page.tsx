@@ -3,8 +3,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ActionButton } from "@/components/ActionButton";
 import { MatchNote, MatchScore } from "@/components/MatchScore";
-import { SectionTabs } from "@/components/SectionTabs";
-import { FactTable, Loading, Notice, PageHeading, PortalTag, Section, TableScroll } from "@/components/ui";
+import { PortalHeader } from "@/components/PortalHeader";
+import { FactTable, Loading, Notice, Section, TableScroll } from "@/components/ui";
 import { requirePortalSession } from "@/lib/auth";
 import { loadOrSetup } from "@/lib/database";
 import { formatDateTime, formatSalaryRange } from "@/lib/format";
@@ -18,8 +18,7 @@ export const metadata: Metadata = { title: "Job alerts and matches" };
 export default function MatchesPage() {
   return (
     <>
-      <PageHeading title="Job alerts and matches" tag={<PortalTag number="01" />}>New jobs that suit you, and how your profile compares.</PageHeading>
-      <SectionTabs portal="candidate" current="/candidate/matches" />
+      <PortalHeader portal="candidate" current="/candidate/matches" />
       <Suspense fallback={<Loading label="Comparing your profile with open jobs" />}>
         <Matches />
       </Suspense>

@@ -95,6 +95,14 @@ MIT License, Copyright (c) satyamchaudharydev (satyam)
   }
 }
 
+/* Tall enough for a finger. */
+@media (pointer: coarse) {
+  .es-arrow-btn {
+    min-height: 2.75rem;
+    border-radius: 1.375rem;
+  }
+}
+
 /* Windows contrast themes drop the background, so a border has to show the edge. */
 @media (forced-colors: active) {
   .es-arrow-btn {

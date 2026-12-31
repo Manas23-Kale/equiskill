@@ -1,24 +1,22 @@
 import { Check, Circle, CircleAlert, Info, LoaderCircle, Minus, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { LocalLandmark } from "@/components/LocalLandmark";
+import { T } from "@/i18n/LocaleContext";
 import { milestones, type MilestoneState, type OutcomeFacts, type VerificationStage, VERIFICATION_STAGES } from "@/lib/outcomes";
 
-/** Plain numbered label used to tell the portals apart. */
-export function PortalTag({ number }: { number: string }) {
-  return <span className="inline-block border-2 border-link px-2 py-0.5 text-xs font-bold text-link">Portal {number}</span>;
-}
-
-export function PageHeading({ title, tag, children }: { title: string; tag?: ReactNode; children?: ReactNode }) {
+/** "eyebrow" is a small line above the title, such as the name of the portal. */
+export function PageHeading({ title, eyebrow, children }: { title: ReactNode; eyebrow?: ReactNode; children?: ReactNode }) {
   return (
     <>
-      <nav aria-label="Breadcrumb" className="mb-3 text-sm">
+      <LocalLandmark as="nav" labelKey="breadcrumb" className="mb-3 text-sm">
         <ol className="flex flex-wrap gap-2">
-          <li><Link href="/" className="link">Home</Link></li>
+          <li><Link href="/" className="link"><T k="nav.home" /></Link></li>
           <li aria-hidden="true">/</li>
           <li aria-current="page">{title}</li>
         </ol>
-      </nav>
-      {tag}
+      </LocalLandmark>
+      {eyebrow && <p className="text-sm font-semibold text-link">{eyebrow}</p>}
       <h1 className="text-2xl font-bold">{title}</h1>
       {children && <p className="mt-1 mb-5 max-w-3xl text-muted">{children}</p>}
     </>
@@ -26,7 +24,7 @@ export function PageHeading({ title, tag, children }: { title: string; tag?: Rea
 }
 
 /** "spacious" is for long reading pages with a large page title, such as the home page. */
-export function Section({ title, spacious, children }: { title: string; spacious?: boolean; children: ReactNode }) {
+export function Section({ title, spacious, children }: { title: ReactNode; spacious?: boolean; children: ReactNode }) {
   return (
     <section className={spacious ? "mt-12" : "mt-7"}>
       <h2 className={`border-b-2 border-link pb-1 text-xl font-bold ${spacious ? "mb-5 sm:text-[1.625rem] sm:leading-9" : "mb-3"}`}>{title}</h2>
@@ -69,7 +67,7 @@ const TONES = {
 } satisfies Record<string, { icon: LucideIcon; border: string; text: string }>;
 export type Tone = keyof typeof TONES;
 
-export function Notice({ tone = "neutral", title, children }: { tone?: Tone; title?: string; children?: ReactNode }) {
+export function Notice({ tone = "neutral", title, children }: { tone?: Tone; title?: ReactNode; children?: ReactNode }) {
   const { icon: Icon, border, text } = TONES[tone];
   return (
     <div className={`flex gap-2.5 border border-l-4 bg-panel p-3 text-sm ${border}`}>
@@ -82,7 +80,7 @@ export function Notice({ tone = "neutral", title, children }: { tone?: Tone; tit
   );
 }
 
-export function Loading({ label }: { label: string }) {
+export function Loading({ label }: { label: ReactNode }) {
   return (
     <p role="status" className="flex items-center gap-2 border border-line bg-panel p-4 text-sm">
       <LoaderCircle aria-hidden="true" className="spin size-4" />
@@ -91,14 +89,14 @@ export function Loading({ label }: { label: string }) {
   );
 }
 
-export function ErrorNotice({ message, onRetry }: { message: string; onRetry?: () => void }) {
+export function ErrorNotice({ message, onRetry }: { message: ReactNode; onRetry?: () => void }) {
   return (
     <div role="alert">
-      <Notice tone="bad" title="This information could not be loaded.">
+      <Notice tone="bad" title={<T k="loadFailed" />}>
         <p>{message}</p>
         {onRetry && (
           <button type="button" className="btn-outline mt-2" onClick={onRetry}>
-            Try again
+            <T k="tryAgain" />
           </button>
         )}
       </Notice>

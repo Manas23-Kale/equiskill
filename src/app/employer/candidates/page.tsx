@@ -4,8 +4,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { FilterSelect } from "@/components/FilterSelect";
 import { MatchNote, MatchScore, ReadinessTag } from "@/components/MatchScore";
-import { SectionTabs } from "@/components/SectionTabs";
-import { Loading, Notice, PageHeading, PortalTag, TableScroll } from "@/components/ui";
+import { PortalHeader } from "@/components/PortalHeader";
+import { Loading, Notice, TableScroll } from "@/components/ui";
 import { requirePortalSession } from "@/lib/auth";
 import { loadOrSetup } from "@/lib/database";
 import { formatNumber } from "@/lib/format";
@@ -19,10 +19,7 @@ export const metadata: Metadata = { title: "Find candidates" };
 export default function FindCandidatesPage({ searchParams }: PageProps<"/employer/candidates">) {
   return (
     <>
-      <PageHeading title="Find candidates" tag={<PortalTag number="02" />}>
-        Only candidates who agreed to be found by employers are listed.
-      </PageHeading>
-      <SectionTabs portal="employer" current="/employer/candidates" />
+      <PortalHeader portal="employer" current="/employer/candidates" />
       <Suspense fallback={<Loading label="Loading candidates" />}>
         <CandidateSearch searchParams={searchParams} />
       </Suspense>

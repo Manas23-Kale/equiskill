@@ -1,5 +1,7 @@
+const OFFLINE = "Could not reach the server. Please try again.";
+
 /** Sends JSON and always resolves. When ok is false, body.error is a message to show. */
-export async function sendJson(url: string, method: string, payload?: object) {
+export async function sendJson(url: string, method: string, payload?: object, offline = OFFLINE) {
   try {
     const response = await fetch(url, {
       method,
@@ -8,7 +10,7 @@ export async function sendJson(url: string, method: string, payload?: object) {
     });
     return { ok: response.ok, body: await response.json() };
   } catch {
-    return { ok: false, body: { error: "Could not reach the server. Please try again." } };
+    return { ok: false, body: { error: offline } };
   }
 }
 
@@ -21,6 +23,6 @@ export async function sendForm(url: string, values: FormData, storageOn: boolean
     const response = await fetch(url, { method: "POST", body: values });
     return { ok: response.ok, body: await response.json() };
   } catch {
-    return { ok: false, body: { error: "Could not reach the server. Please try again." } };
+    return { ok: false, body: { error: OFFLINE } };
   }
 }

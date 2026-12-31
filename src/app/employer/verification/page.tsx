@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { SectionTabs } from "@/components/SectionTabs";
-import { FactTable, Loading, Notice, PageHeading, PortalTag } from "@/components/ui";
+import { PortalHeader } from "@/components/PortalHeader";
+import { FactTable, Loading, Notice } from "@/components/ui";
 import { requirePortalSession } from "@/lib/auth";
 import { getCompanyFile } from "@/lib/company";
 import { loadOrSetup } from "@/lib/database";
@@ -16,10 +16,7 @@ export const metadata: Metadata = { title: "Company verification" };
 export default function CompanyVerificationPage() {
   return (
     <>
-      <PageHeading title="Company verification" tag={<PortalTag number="02" />}>
-        A reviewer checks your registration number and legal documents before your company can publish.
-      </PageHeading>
-      <SectionTabs portal="employer" current="/employer/verification" />
+      <PortalHeader portal="employer" current="/employer/verification" />
       <Suspense fallback={<Loading label="Loading your company's details" />}>
         <Verification />
       </Suspense>

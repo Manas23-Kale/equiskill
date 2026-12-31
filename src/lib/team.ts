@@ -1,4 +1,5 @@
 import type { StaticImageData } from "next/image";
+import type { TKey } from "@/i18n/en";
 // Imported, not linked by address, so a replaced photo shows at once instead of an old cached copy.
 import siddapurPhoto from "../../public/team/dishon-siddapur.jpg";
 import kalePhoto from "../../public/team/manas-kale.jpg";
@@ -6,49 +7,62 @@ import chaudhariPhoto from "../../public/team/ms-chaudhari.jpg";
 import sathePhoto from "../../public/team/omkar-sathe.jpg";
 import khanPhoto from "../../public/team/shahrukh-khan.jpg";
 
-export interface Person {
+/** Full https:// addresses. Each one adds an icon under the bio. */
+export interface ProfileUrls {
+  portfolioUrl?: string;
+  githubUrl?: string;
+  linkedinUrl?: string;
+  scholarUrl?: string;
+}
+
+export interface Person extends ProfileUrls {
   name: string;
-  role: string;
-  bio: string;
+  role: TKey;
+  bio: TKey;
   /** A square picture with the face near the middle. Without one, initials are shown. */
   photo?: StaticImageData;
-  /** Full https:// addresses. Each link appears under the bio once it is filled in. */
-  linkedinUrl?: string;
-  portfolioUrl?: string;
 }
 
 export const MENTOR: Person = {
   name: "Dr. M. S. Chaudhari",
-  role: "Project Guide & Mentor",
-  bio: "Dean (R&D), Sinhgad Institute of Technology, Lonavala. Holds a Ph.D. in Communication Networks & Systems and guides student research, innovation structure and milestone reviews.",
+  role: "chaudhari.role",
+  bio: "chaudhari.bio",
   photo: chaudhariPhoto,
+  // TODO: confirm this Google Scholar profile ID with Dr. Chaudhari before final sign-off.
+  scholarUrl: "https://scholar.google.com/citations?user=qZWVCJ4AAAAJ&hl=en",
 };
 
 export const TEAM: Person[] = [
   {
     name: "Manas Pandurang Kale",
-    role: "Team Lead & Project Manager",
-    bio: "Coordinates scope, delivery milestones, cross-functional execution and release readiness.",
+    role: "kale.role",
+    bio: "kale.bio",
     photo: kalePhoto,
+    portfolioUrl: "https://omkar14sathe.github.io/Manas_Kale/",
+    githubUrl: "https://github.com/Manas23-Kale",
+    linkedinUrl: "https://www.linkedin.com/in/manas-kale-ba6b48279",
   },
   {
     name: "Omkar Santosh Sathe",
-    role: "UI/UX & Visual Craft",
-    bio: "Shapes interface polish, visual hierarchy and layout craft in line with the platform's design system.",
+    role: "sathe.role",
+    bio: "sathe.bio",
     photo: sathePhoto,
+    linkedinUrl: "https://www.linkedin.com/in/omkar-sathe-538904321",
   },
   {
     name: "Shah Rukh Khan",
-    role: "Research Analyst",
-    bio: "Leads empirical evaluation, outcome framing and manuscript preparation for the project's research paper.",
+    role: "khan.role",
+    bio: "khan.bio",
     photo: khanPhoto,
+    portfolioUrl: "https://shahrukh-eng.github.io/Portfolio/",
+    githubUrl: "https://github.com/Shahrukh-eng",
+    linkedinUrl: "https://www.linkedin.com/in/shahrukh-khan-740b5532a",
   },
   {
     name: "Dishon John Siddapur",
-    role: "Systems Architecture & Full-Stack",
-    bio: "Focuses on end-to-end architecture across frontend and backend boundaries.",
+    role: "siddapur.role",
+    bio: "siddapur.bio",
     photo: siddapurPhoto,
+    portfolioUrl: "https://portfolio-dishon-john-siddapur.vercel.app/",
   },
 ];
-
-export const COLLEGE = "SIT Lonavala, Savitribai Phule Pune University (SPPU)";

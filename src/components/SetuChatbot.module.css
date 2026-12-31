@@ -1,0 +1,220 @@
+/* All colours are site tokens, so high contrast changes them too. The edges stay clear of phone notches and home bars. */
+.es-setu {
+  position: fixed;
+  z-index: 40;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: max(1rem, env(safe-area-inset-bottom));
+}
+
+.es-setu__launcher {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 3rem;
+  padding: 0.5rem 1.125rem;
+  border: 2px solid var(--on-navy);
+  border-radius: 1.5rem;
+  background: var(--navy);
+  color: var(--on-navy);
+  font-size: 0.96875rem;
+  font-weight: 700;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.3);
+}
+
+/* The same feel as the site's other buttons. */
+.es-setu__launcher,
+.es-setu__icon,
+.es-setu__prompt {
+  transition:
+    background-color 0.2s,
+    color 0.2s,
+    scale 0.12s;
+}
+
+.es-setu__launcher:active,
+.es-setu__prompt:active {
+  scale: 0.97;
+}
+
+@media (hover: hover) {
+  .es-setu__launcher:hover {
+    background: var(--btn-hover);
+    color: var(--on-btn-hover);
+  }
+
+  .es-setu__icon:hover {
+    background: var(--on-navy);
+    color: var(--navy);
+  }
+
+  .es-setu__prompt:hover {
+    background: var(--alt-hover);
+    color: var(--on-alt-hover);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .es-setu__launcher,
+  .es-setu__icon,
+  .es-setu__prompt {
+    transition: none;
+  }
+
+  .es-setu__launcher:active,
+  .es-setu__prompt:active {
+    scale: 1;
+  }
+}
+
+.es-setu__panel {
+  display: flex;
+  flex-direction: column;
+  width: 24rem;
+  height: min(38rem, calc(100dvh - 2rem));
+  border: 2px solid var(--link);
+  border-radius: 0.75rem;
+  background: var(--page);
+  color: var(--ink);
+  overflow: hidden;
+  outline: none;
+  box-shadow: 0 4px 20px rgb(0 0 0 / 0.3);
+}
+
+.es-setu__header {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.25rem 0.25rem 1rem;
+  border-bottom: 1px solid var(--hairline);
+  background: var(--navy);
+  color: var(--on-navy);
+}
+
+.es-setu__icon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+}
+
+.es-setu__header :focus-visible {
+  outline-offset: -4px;
+}
+
+.es-setu__log {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-height: 6rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.75rem;
+  font-size: 0.96875rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.es-setu__log:focus-visible {
+  outline-offset: -3px;
+}
+
+.es-setu__visitor,
+.es-setu__answer {
+  flex-shrink: 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--hairline);
+  border-radius: 0.75rem;
+}
+
+.es-setu__visitor {
+  align-self: flex-end;
+  max-width: 85%;
+  background: var(--login-panel);
+}
+
+.es-setu__answer {
+  align-self: flex-start;
+  max-width: 95%;
+  background: var(--panel);
+}
+
+.es-setu__links {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1rem;
+}
+
+.es-setu__links a {
+  padding-block: 0.5rem;
+}
+
+.es-setu__prompts {
+  display: flex;
+  flex-shrink: 0;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding: 0.5rem 0.75rem;
+  border-top: 1px solid var(--hairline);
+}
+
+.es-setu__prompt {
+  min-height: 2.5rem;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--link);
+  border-radius: 1.25rem;
+  color: var(--link);
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.es-setu__form {
+  display: flex;
+  flex-shrink: 0;
+  gap: 0.5rem;
+  padding: 0.25rem 0.75rem 0.5rem;
+}
+
+.es-setu__about {
+  flex-shrink: 0;
+  padding: 0 0.75rem 0.625rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+
+/* Phones: the panel takes the width of the screen, inside the notch. */
+@media (max-width: 639px) {
+  .es-setu__panel {
+    position: fixed;
+    right: max(0.5rem, env(safe-area-inset-right));
+    bottom: max(0.5rem, env(safe-area-inset-bottom));
+    left: max(0.5rem, env(safe-area-inset-left));
+    width: auto;
+    height: min(38rem, calc(100dvh - 1rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+  }
+}
+
+/* Out of the way while someone fills in a form on a phone. */
+@media (max-width: 639px) {
+  :global(body:has(main :is(input:not([type="checkbox"], [type="radio"]), select, textarea):focus)) .es-setu__launcher {
+    display: none;
+  }
+}
+
+/* A phone held sideways has room for the conversation only. */
+@media (max-height: 30rem) {
+  .es-setu__about {
+    display: none;
+  }
+}
+
+@media print {
+  .es-setu {
+    display: none;
+  }
+}

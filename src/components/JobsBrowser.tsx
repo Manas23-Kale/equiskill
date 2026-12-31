@@ -6,11 +6,13 @@ import { useState } from "react";
 import { FilterSelect, formQuery } from "@/components/FilterSelect";
 import { JobDialog, type Viewer } from "@/components/JobDialog";
 import { JobsTable } from "@/components/JobsTable";
+import { useLocale } from "@/i18n/LocaleContext";
 import type { Job } from "@/lib/jobs";
 import { SECTORS, STATES } from "@/lib/reference";
 
 /** Job search with filters kept in the address, and a pop-up to read a listing and apply. */
 export function JobsBrowser({ path, viewer }: { path: string; viewer: Viewer }) {
+  const { t, option } = useLocale();
   const router = useRouter();
   const params = useSearchParams();
   const [open, setOpen] = useState<Job | null>(null);
@@ -40,23 +42,23 @@ export function JobsBrowser({ path, viewer }: { path: string; viewer: Viewer }) 
         }}
         className="mb-5 grid items-end gap-3 border border-line bg-panel p-3 sm:grid-cols-2 lg:grid-cols-3"
       >
-        {text("search", "Role or job title")}
-        {text("district", "District or city")}
-        <FilterSelect name="state" label="State or UT" allLabel="All states" options={Object.entries(STATES)} defaultValue={filter("state")} />
-        <FilterSelect name="sector" label="Sector" allLabel="All sectors" options={SECTORS.map((s) => [s, s])} defaultValue={filter("sector")} />
+        {text("search", t("jobs.search"))}
+        {text("district", t("jobs.district"))}
+        <FilterSelect name="state" label={t("field.state")} allLabel={t("jobs.allStates")} options={Object.entries(STATES).map(([code, name]) => [code, option(name)])} defaultValue={filter("state")} />
+        <FilterSelect name="sector" label={t("field.sector")} allLabel={t("jobs.allSectors")} options={SECTORS.map((s) => [s, option(s)])} defaultValue={filter("sector")} />
         <FilterSelect
           name="type"
-          label="Type"
-          allLabel="Jobs and skilling programs"
-          options={[["job", "Jobs only"], ["program", "Skilling programs only"]]}
+          label={t("jobs.type")}
+          allLabel={t("jobs.allTypes")}
+          options={[["job", t("jobs.onlyJobs")], ["program", t("jobs.onlyPrograms")]]}
           defaultValue={filter("type")}
         />
         <div className="flex gap-2">
-          <button type="submit" className="btn">Apply filters</button>
-          <Link href={path} className="btn-outline">Clear</Link>
+          <button type="submit" className="btn">{t("jobs.filter")}</button>
+          <Link href={path} className="btn-outline">{t("jobs.clear")}</Link>
         </div>
       </form>
-      <JobsTable query={params.toString()} caption="Open jobs and skilling programs" onPage={goToPage} onOpen={setOpen} applied={viewer.applied} />
+      <JobsTable query={params.toString()} caption={t("jobs.caption")} onPage={goToPage} onOpen={setOpen} applied={viewer.applied} />
       {open && <JobDialog job={open} viewer={viewer} onClose={() => setOpen(null)} />}
     </>
   );

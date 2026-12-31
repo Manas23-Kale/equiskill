@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Loading, PageHeading } from "@/components/ui";
+import { T } from "@/i18n/LocaleContext";
 import { demoIsOn } from "@/lib/demo";
 import { RegisterForm } from "./RegisterForm";
 
@@ -9,10 +10,10 @@ export const metadata: Metadata = { title: "Register" };
 export default function RegisterPage({ searchParams }: PageProps<"/register">) {
   return (
     <>
-      <PageHeading title="Register">
-        For candidates and employers without a SIDH ID. New accounts are marked as unverified until a reviewer checks them.
+      <PageHeading title={<T k="register" />}>
+        <T k="reg.lead" />
       </PageHeading>
-      <Suspense fallback={<Loading label="Loading the registration form" />}>
+      <Suspense fallback={<Loading label={<T k="reg.loading" />} />}>
         <Form searchParams={searchParams} />
       </Suspense>
     </>

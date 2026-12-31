@@ -20,7 +20,7 @@ export function RefreshButton() {
 
   return (
     <div>
-      <button type="button" className="btn-outline" disabled={pending} onClick={refresh}>
+      <button type="button" className="btn-outline" disabled={pending} aria-busy={pending} onClick={refresh}>
         {pending ? "Refreshing" : "Refresh call log"}
       </button>
       <p role="status" className="mt-1 text-sm text-bad">{problem}</p>

@@ -2,16 +2,19 @@
 
 import Image from "next/image";
 import { useState } from "react";
+import type { TKey } from "@/i18n/en";
+import { useLocale } from "@/i18n/LocaleContext";
 
-type Props = { src: string; alt: string; width: number; height: number; card: boolean };
+type Props = { src: string; altKey: TKey; width: number; height: number; card: boolean };
 
 /** One header mark. If its file cannot be loaded it is left out, and the browser console says so in development. */
-export function OfficialMark({ src, alt, width, height, card }: Props) {
+export function OfficialMark({ src, altKey, width, height, card }: Props) {
+  const { t } = useLocale();
   const [failed, setFailed] = useState(false);
 
   function fail() {
     if (process.env.NODE_ENV === "development") {
-      console.error(`Header image "${alt}" did not load. Check that public${src} exists and matches src/lib/brand.ts.`);
+      console.error(`Header image ${src} did not load. Check that public${src} exists and matches src/lib/brand.ts.`);
     }
     setFailed(true);
   }
@@ -25,7 +28,7 @@ export function OfficialMark({ src, alt, width, height, card }: Props) {
       }}
       onError={fail}
       src={src}
-      alt={alt}
+      alt={t(altKey)}
       width={width}
       height={height}
       loading="eager"

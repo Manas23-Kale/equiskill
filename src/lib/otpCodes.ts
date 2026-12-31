@@ -1,4 +1,6 @@
 import "server-only";
+import { authMessage, type AuthMessageKey } from "@/i18n/authMessages";
+import type { Locale } from "@/i18n/locales";
 import { SetupError } from "@/lib/database";
 import type { OtpPurpose } from "@/lib/emails";
 import { maskEmail } from "@/lib/format";
@@ -43,9 +45,9 @@ export async function saveCode(owner: Owner, purpose: OtpPurpose) {
 }
 
 /** The code itself goes only to the provider: never into a response or a log. */
-export async function sendCode(owner: Owner, channels: OtpChannel[], purpose: OtpPurpose) {
+export async function sendCode(owner: Owner, channels: OtpChannel[], purpose: OtpPurpose, locale: Locale) {
   const { id, code } = await saveCode(owner, purpose);
-  const sentBy = await sendOtp(channels, code, purpose);
+  const sentBy = await sendOtp(channels, code, purpose, locale);
   if (!sentBy) {
     // Only the newest code works, so remove this one: a code that did arrive earlier stays usable.
     await supabaseAdmin.from("otp_verifications").delete().eq("id", id);
@@ -106,35 +108,36 @@ export async function recordTry(otp: SavedCode, matches: boolean): Promise<boole
   return data.length > 0;
 }
 
-export const BAD_OTP = "This OTP is wrong or has expired. Check it, or request a new one.";
-const refuse = (error: string, status: number, extra?: object) => Response.json({ error, ...extra }, { status });
-export const tooManyTries = () => refuse("Too many wrong attempts. Request a new OTP.", 429);
-export const anotherTry = () => refuse("Another attempt is in progress. Please try again.", 409);
-export const wrongCode = (otp: SavedCode) => refuse("Incorrect OTP.", 401, { attempts_remaining: OTP_MAX_ATTEMPTS - otp.attempts - 1 });
+const refuse = (locale: Locale, key: AuthMessageKey, status: number, extra?: object) =>
+  Response.json({ error: authMessage(locale, key), ...extra }, { status });
+export const badOtp = (locale: Locale) => refuse(locale, "badOtp", 400);
+export const tooManyTries = (locale: Locale) => refuse(locale, "tooManyTries", 429);
+export const anotherTry = (locale: Locale) => refuse(locale, "anotherTry", 409);
+export const wrongCode = (otp: SavedCode, locale: Locale) => refuse(locale, "wrongOtp", 401, { attempts_remaining: OTP_MAX_ATTEMPTS - otp.attempts - 1 });
 
 /**
  * Checks that someone registering can read their email, before an account exists. Without a code it
  * sends one. Returns the response to give, or null once the code is right. The code is tied to the
  * email address, so it cannot confirm another one.
  */
-export async function confirmNewEmail(email: string, code: unknown): Promise<Response | null> {
+export async function confirmNewEmail(email: string, code: unknown, locale: Locale): Promise<Response | null> {
   const owner = { sidh_id: `NEW-${hashedKey(`new:${email}`).toUpperCase()}`, email: maskEmail(email) };
   if (code === undefined) {
     const wait = await waitForId(owner.sidh_id);
-    if (wait) return tooManyRequests(wait);
-    const sentBy = await sendCode(owner, otpChannels({ primary_phone: null, email }), "register");
-    if (!sentBy) return refuse("The OTP could not be sent. Check your email address, wait a minute and try again.", 502, { retry_after: RESEND_SECONDS });
+    if (wait) return tooManyRequests(wait, locale);
+    const sentBy = await sendCode(owner, otpChannels({ primary_phone: null, email }), "register", locale);
+    if (!sentBy) return refuse(locale, "otpNotSentTo", 502, { retry_after: RESEND_SECONDS });
     return Response.json(
       { otp_required: true, email_sent_to: sentBy.masked, expires_in: OTP_TTL_SECONDS, resend_after: RESEND_SECONDS },
       { status: 202, headers: { "Cache-Control": "no-store" } },
     );
   }
 
-  if (typeof code !== "string" || !/^\d{6}$/.test(code)) return refuse("Enter the 6-digit OTP.", 400);
+  if (typeof code !== "string" || !/^\d{6}$/.test(code)) return refuse(locale, "enterOtp", 400);
   const otp = await latestCode(owner.sidh_id);
-  if (!otp) return refuse(BAD_OTP, 400);
-  if (otp.attempts >= OTP_MAX_ATTEMPTS) return tooManyTries();
+  if (!otp) return badOtp(locale);
+  if (otp.attempts >= OTP_MAX_ATTEMPTS) return tooManyTries(locale);
   const matches = verifyOtp(owner.sidh_id, code, otp.otp_code_hash);
-  if (!(await recordTry(otp, matches))) return anotherTry();
-  return matches ? null : wrongCode(otp);
+  if (!(await recordTry(otp, matches))) return anotherTry(locale);
+  return matches ? null : wrongCode(otp, locale);
 }

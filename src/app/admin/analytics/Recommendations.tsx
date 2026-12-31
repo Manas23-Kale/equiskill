@@ -72,7 +72,7 @@ export function Recommendations({ query }: { query: string }) {
         ) : (
           <ol className="space-y-3">
             {data.items.map((item) => (
-              <li key={item.id} className="border border-line p-3">
+              <li key={item.id} className="lift border border-line p-3">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <h3 className="min-w-0 font-bold break-words">{item.title}</h3>
                   <span className={`border px-1.5 py-0.5 text-xs font-semibold whitespace-nowrap ${PRIORITY_TONE[item.priority]}`}>

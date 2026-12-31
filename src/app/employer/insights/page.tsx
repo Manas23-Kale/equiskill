@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { CourseLink } from "@/components/CourseLink";
-import { SectionTabs } from "@/components/SectionTabs";
+import { PortalHeader } from "@/components/PortalHeader";
 import { SectorFilter, SkillInsights } from "@/components/SkillInsights";
 import { StatusChart } from "@/components/StatusChart";
-import { Loading, Notice, PageHeading, PortalTag, Section, TableScroll } from "@/components/ui";
+import { Loading, Notice, Section, TableScroll } from "@/components/ui";
 import { getEmployerInsights } from "@/lib/analytics";
 import { requirePortalSession } from "@/lib/auth";
 import { loadOrSetup } from "@/lib/database";
@@ -21,10 +21,7 @@ const TOP_SKILLS = 8;
 export default function EmployerInsightsPage({ searchParams }: PageProps<"/employer/insights">) {
   return (
     <>
-      <PageHeading title="Reports and skill insights" tag={<PortalTag number="02" />}>
-        Your hires, your workforce&apos;s skills, and where candidates fall short of what you need.
-      </PageHeading>
-      <SectionTabs portal="employer" current="/employer/insights" />
+      <PortalHeader portal="employer" current="/employer/insights" />
       <Suspense fallback={<Loading label="Loading your reports" />}>
         <CompanyReports />
       </Suspense>

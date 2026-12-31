@@ -39,7 +39,7 @@ export function ReviewCompany({ id, name, seen, canApprove }: Props) {
         <textarea rows={2} maxLength={500} value={reason} onChange={(event) => setReason(event.target.value)} className="field mt-1 font-normal" />
       </label>
       <div className="flex flex-wrap gap-2">
-        <button type="button" className="btn" aria-label={`Approve: ${name}`} disabled={busy || !canApprove} onClick={() => decide("approve")}>Approve</button>
+        <button type="button" className="btn" aria-label={`Approve: ${name}`} disabled={busy || !canApprove} aria-busy={busy} onClick={() => decide("approve")}>Approve</button>
         <button type="button" className="btn-outline" aria-label={`Reject: ${name}`} disabled={busy || reason.trim().length < 10} onClick={() => decide("reject")}>Reject</button>
       </div>
       {error && <div role="alert"><Notice tone="bad"><p>{error}</p></Notice></div>}

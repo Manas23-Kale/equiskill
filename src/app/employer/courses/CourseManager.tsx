@@ -72,7 +72,7 @@ export function CourseManager({ courses, sector, verified, skill }: Props) {
           <SelectField label="Level" name="level" options={COURSE_LEVELS.map((l) => [l, l])} defaultValue={course?.level} required />
           <p className="text-sm text-muted sm:col-span-2">Candidates leave EquiSkill when they open the course. Check that the address works.</p>
           <div className="flex flex-wrap gap-2 sm:col-span-2">
-            <button type="submit" className="btn" disabled={busy}>{busy ? "Please wait" : course ? "Save changes" : "Launch course"}</button>
+            <button type="submit" className="btn" disabled={busy} aria-busy={busy}>{busy ? "Please wait" : course ? "Save changes" : "Launch course"}</button>
             <button type="button" className="btn-outline" disabled={busy} onClick={() => open(null)}>Cancel</button>
           </div>
         </form>

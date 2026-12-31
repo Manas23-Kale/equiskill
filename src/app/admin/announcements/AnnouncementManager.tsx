@@ -61,7 +61,7 @@ export function AnnouncementManager() {
           {message.length} of 300 characters. Everyone can read this. It replaces the announcement now showing.
         </p>
         <div className="flex flex-wrap gap-2">
-          <button type="submit" className="btn" disabled={busy}>Publish</button>
+          <button type="submit" className="btn" disabled={busy} aria-busy={busy}>Publish</button>
           <button
             type="button"
             className="btn-outline"

@@ -1,4 +1,6 @@
 import "server-only";
+import { authMessage, type AuthMessageKey } from "@/i18n/authMessages";
+import type { Locale } from "@/i18n/locales";
 import { getSession, type Session } from "@/lib/auth";
 import { assertOk, errorResponse } from "@/lib/database";
 import { isDemoId } from "@/lib/demo";
@@ -24,19 +26,19 @@ export function companyProblem(error: { code?: string } | null): Response | null
   return found ? Response.json({ error: found[1] }, { status: found[0] }) : null;
 }
 
-const NUMBER_FORMATS: Record<string, { pattern: RegExp; problem: string }> = {
-  gstin: { pattern: /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/, problem: "Enter a 15-character GSTIN, such as 27ABCDE1234F1Z5." },
-  cin: { pattern: /^[LU]\d{5}[A-Z]{2}\d{4}[A-Z]{3}\d{6}$/, problem: "Enter a 21-character CIN, such as U12345MH2020PTC123456." },
-  udyam: { pattern: /^UDYAM-[A-Z]{2}-\d{2}-\d{7}$/, problem: "Enter an Udyam number, such as UDYAM-MH-01-1234567." },
-  other: { pattern: /^[A-Z0-9][A-Z0-9 /.-]{2,49}$/, problem: "Enter a registration number of 3 to 50 letters and digits." },
+const NUMBER_FORMATS: Record<string, { pattern: RegExp; problem: AuthMessageKey }> = {
+  gstin: { pattern: /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/, problem: "gstin" },
+  cin: { pattern: /^[LU]\d{5}[A-Z]{2}\d{4}[A-Z]{3}\d{6}$/, problem: "cin" },
+  udyam: { pattern: /^UDYAM-[A-Z]{2}-\d{2}-\d{7}$/, problem: "udyam" },
+  other: { pattern: /^[A-Z0-9][A-Z0-9 /.-]{2,49}$/, problem: "otherNumber" },
 };
 
 /** Checks the format only. A reviewer checks the number against the documents. */
-export function cleanRegistration(body: Record<string, unknown> | null) {
+export function cleanRegistration(body: Record<string, unknown> | null, locale: Locale = "en") {
   const type = cleanChoice(body?.registration_type, Object.keys(NUMBER_FORMATS));
-  if (!type) return { problem: "Choose a registration type from the list." };
+  if (!type) return { problem: authMessage(locale, "registrationType") };
   const number = cleanText(body?.registration_number, 3, 50)?.toUpperCase();
-  if (!number || !NUMBER_FORMATS[type].pattern.test(number)) return { problem: NUMBER_FORMATS[type].problem };
+  if (!number || !NUMBER_FORMATS[type].pattern.test(number)) return { problem: authMessage(locale, NUMBER_FORMATS[type].problem) };
   return { registration: { registration_type: type, registration_number: number } };
 }
 

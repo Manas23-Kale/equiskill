@@ -3,10 +3,10 @@ import Form from "next/form";
 import Link from "next/link";
 import { Suspense } from "react";
 import { FilterSelect } from "@/components/FilterSelect";
-import { SectionTabs } from "@/components/SectionTabs";
+import { PortalHeader } from "@/components/PortalHeader";
 import { SkillInsights } from "@/components/SkillInsights";
 import { StatusChart } from "@/components/StatusChart";
-import { Loading, Notice, PageHeading, PortalTag, Section, TableScroll } from "@/components/ui";
+import { Loading, Notice, Section, TableScroll } from "@/components/ui";
 import { getAnalytics, type Analytics } from "@/lib/analytics";
 import { requirePortalSession } from "@/lib/auth";
 import { loadOrSetup } from "@/lib/database";
@@ -31,8 +31,7 @@ const percent = (part: number, whole: number) => (whole === 0 ? 0 : Math.round((
 export default function AdminPage({ searchParams }: PageProps<"/admin">) {
   return (
     <>
-      <PageHeading title="Reviewer portal" tag={<PortalTag number="03" />}>Outcomes, retention and skill gaps across states and sectors.</PageHeading>
-      <SectionTabs portal="admin" current="/admin" />
+      <PortalHeader portal="admin" current="/admin" />
       <Suspense fallback={<Loading label="Loading monitoring figures" />}>
         <Monitoring searchParams={searchParams} />
       </Suspense>
@@ -90,7 +89,7 @@ function Figures({ data }: { data: Analytics }) {
     <>
       <dl className="grid grid-cols-2 gap-3 md:grid-cols-5">
         {cards.map(([label, value, note]) => (
-          <div key={label} className="flex flex-col border border-line border-t-4 border-t-link p-3">
+          <div key={label} className="flex flex-col lift border border-line border-t-4 border-t-link p-3">
             <dt className="text-sm font-semibold">{label}</dt>
             <dd className="font-mono text-2xl font-bold">{value}</dd>
             <dd className="text-xs text-muted">{note}</dd>

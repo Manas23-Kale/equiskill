@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { useLocale } from "@/i18n/LocaleContext";
 
 export function LogoutButton() {
+  const { t } = useLocale();
   const [state, setState] = useState<"idle" | "busy" | "failed">("idle");
 
   async function logout() {
@@ -20,11 +22,12 @@ export function LogoutButton() {
         type="button"
         onClick={logout}
         disabled={state === "busy"}
-        className="min-h-8 border border-on-navy px-3 font-semibold hover:underline"
+        aria-busy={state === "busy"}
+        className="min-h-9.5 rounded-full border border-on-navy px-4 font-semibold hover:bg-on-navy hover:text-navy active:scale-97 disabled:cursor-not-allowed disabled:opacity-60 motion-safe:transition motion-safe:duration-200 motion-reduce:active:scale-100 pointer-coarse:min-h-11"
       >
-        Log out
+        {t("logOut")}
       </button>
-      {state === "failed" && <span role="alert">Log out failed. Try again.</span>}
+      {state === "failed" && <span role="alert">{t("logOutFailed")}</span>}
     </>
   );
 }

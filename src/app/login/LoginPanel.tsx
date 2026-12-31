@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { BrandLogo } from "@/components/BrandLogo";
+import { T } from "@/i18n/LocaleContext";
 import { SHOW_SIDH_LOGIN_PANEL } from "@/lib/brand";
 import sidhWelcome from "../../../public/login-sidh-welcome.png";
 
@@ -18,8 +19,8 @@ export function LoginPanel({ firstStep }: { firstStep: boolean }) {
     <div className={`flex items-center justify-between gap-4 bg-login-panel p-5 md:flex-col md:items-start md:justify-start md:gap-12 md:p-8 lg:p-12 ${phone}`}>
       <div>
         <BrandLogo className="size-14 md:size-20" />
-        <p className="mt-3 text-lg font-medium md:mt-6 md:text-2xl">Welcome to EquiSkill</p>
-        <p className="mt-1 font-bold text-link uppercase md:text-xl">Let&apos;s get started</p>
+        <p className="mt-3 text-lg font-medium md:mt-6 md:text-2xl"><T k="login.welcome" /></p>
+        <p className="mt-1 font-bold text-link uppercase md:text-xl"><T k="login.start" /></p>
       </div>
       <Illustration />
     </div>

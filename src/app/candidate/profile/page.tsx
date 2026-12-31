@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { SectionTabs } from "@/components/SectionTabs";
-import { Loading, Notice, PageHeading, PortalTag, Section } from "@/components/ui";
+import { PortalHeader } from "@/components/PortalHeader";
+import { Loading, Notice, Section } from "@/components/ui";
 import { requirePortalSession } from "@/lib/auth";
 import { loadOrSetup } from "@/lib/database";
 import { getCandidateProfile, getCertificates, phoneIsProven, PROVE_PHONE_FIRST } from "@/lib/portalData";
@@ -14,10 +14,7 @@ export const metadata: Metadata = { title: "Skills and certificates" };
 export default function CandidateProfilePage() {
   return (
     <>
-      <PageHeading title="Skills and certificates" tag={<PortalTag number="01" />}>
-        Fill in your skills, from a resume if you like, add certificates, and choose who can see them.
-      </PageHeading>
-      <SectionTabs portal="candidate" current="/candidate/profile" />
+      <PortalHeader portal="candidate" current="/candidate/profile" />
       <Suspense fallback={<Loading label="Loading your skills profile" />}>
         <Editor />
       </Suspense>

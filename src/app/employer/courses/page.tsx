@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { SectionTabs } from "@/components/SectionTabs";
-import { Loading, Notice, PageHeading, PortalTag } from "@/components/ui";
+import { PortalHeader } from "@/components/PortalHeader";
+import { Loading, Notice } from "@/components/ui";
 import { requirePortalSession } from "@/lib/auth";
 import { getCompanyFile } from "@/lib/company";
 import { getCompanyCourses } from "@/lib/courses";
@@ -14,10 +14,7 @@ export const metadata: Metadata = { title: "Courses" };
 export default function CoursesPage({ searchParams }: PageProps<"/employer/courses">) {
   return (
     <>
-      <PageHeading title="Courses" tag={<PortalTag number="02" />}>
-        Tell candidates about courses on your own website. EquiSkill keeps the details and a link, not the course.
-      </PageHeading>
-      <SectionTabs portal="employer" current="/employer/courses" />
+      <PortalHeader portal="employer" current="/employer/courses" />
       <Suspense fallback={<Loading label="Loading your courses" />}>
         <Courses searchParams={searchParams} />
       </Suspense>

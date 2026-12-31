@@ -1,4 +1,6 @@
 import "server-only";
+import { authMessage } from "@/i18n/authMessages";
+import type { Locale } from "@/i18n/locales";
 
 // Codes PostgreSQL and the Supabase API use for a missing table, column, function or relationship.
 const MISSING_CODES = new Set(["42P01", "42703", "42883", "PGRST200", "PGRST202", "PGRST204", "PGRST205"]);
@@ -20,10 +22,12 @@ export function assertOk(error: { code?: string; message: string } | null, label
 }
 
 /** The response for anything thrown in a route: setup problems are explained, others are only logged. */
-export function errorResponse(label: string, error: unknown): Response {
+export function errorResponse(label: string, error: unknown, locale: Locale = "en"): Response {
   console.error(`[${label}]`, error instanceof Error ? error.message : error);
-  if (error instanceof SetupError) return Response.json({ error: error.message }, { status: 503 });
-  return Response.json({ error: "Something went wrong. Please try again." }, { status: 500 });
+  if (error instanceof SetupError) {
+    return Response.json({ error: locale === "en" ? error.message : authMessage(locale, "notSetUp") }, { status: 503 });
+  }
+  return Response.json({ error: authMessage(locale, "failed") }, { status: 500 });
 }
 
 /** For pages: returns a message to show when a migration is missing. Other errors reach the error page. */

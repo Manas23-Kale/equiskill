@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ActionButton } from "@/components/ActionButton";
-import { SectionTabs } from "@/components/SectionTabs";
-import { FactTable, Loading, MilestoneTags, Notice, PageHeading, PortalTag, Section, StageBadge, TableScroll } from "@/components/ui";
+import { PortalHeader } from "@/components/PortalHeader";
+import { FactTable, Loading, MilestoneTags, Notice, Section, StageBadge, TableScroll } from "@/components/ui";
 import { requirePortalSession } from "@/lib/auth";
 import { formatNumber, formatSalaryRange } from "@/lib/format";
 import { STAGE_NOTE } from "@/lib/outcomes";
@@ -18,8 +18,7 @@ export const metadata: Metadata = { title: "Employer portal" };
 export default function EmployerPage() {
   return (
     <>
-      <PageHeading title="Employer portal" tag={<PortalTag number="02" />}>Your company, listings and hires.</PageHeading>
-      <SectionTabs portal="employer" current="/employer" />
+      <PortalHeader portal="employer" current="/employer" />
       <Suspense fallback={<Loading label="Loading your company overview" />}>
         <EmployerOverview />
       </Suspense>
@@ -128,7 +127,7 @@ async function EmployerOverview() {
           <p className="mb-2 text-sm text-muted">You selected these people for a job. Record them once they start work, so their outcome is counted.</p>
           <ul className="grid gap-3 sm:grid-cols-2">
             {toRecord.map((person) => (
-              <li key={person.id} className="flex flex-wrap items-center justify-between gap-3 border border-line p-3">
+              <li key={person.id} className="flex flex-wrap items-center justify-between gap-3 lift border border-line p-3">
                 <div>
                   <p className="font-semibold">{person.full_name}</p>
                   <p className="text-sm text-muted">{person.job_title}</p>

@@ -31,7 +31,7 @@ function BlockView({ block }: { block: Block }) {
       return (
         <dl className="grid grid-cols-2 gap-3 md:grid-cols-[repeat(auto-fit,minmax(10rem,1fr))]">
           {block.items.map((item) => (
-            <div key={item.label} className="flex min-w-0 flex-col border border-line border-t-4 border-t-link p-3">
+            <div key={item.label} className="flex min-w-0 flex-col lift border border-line border-t-4 border-t-link p-3">
               <dt className="text-sm font-semibold">{item.label}</dt>
               <dd className="font-mono text-xl font-bold break-words sm:text-2xl">{item.value}</dd>
               {item.note && <dd className="text-xs text-muted">{item.note}</dd>}
@@ -106,7 +106,7 @@ function SortableTable({ block }: { block: Extract<Block, { kind: "table" }> }) 
               const Icon = sort?.column !== i ? ArrowUpDown : sort.down ? ArrowDown : ArrowUp;
               return (
                 <th key={column.label} scope="col" aria-sort={sort?.column === i ? (sort.down ? "descending" : "ascending") : undefined} className="on-navy">
-                  <button type="button" className="inline-flex items-start gap-1 text-left font-bold hover:underline"
+                  <button type="button" className="inline-flex min-h-6 items-start gap-1 text-left font-bold underline-offset-2 hover:underline pointer-coarse:min-h-11 pointer-coarse:items-center"
                     onClick={() => setSort({ column: i, down: sort?.column === i ? !sort.down : !!column.format })}>
                     {column.label}
                     <Icon aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />

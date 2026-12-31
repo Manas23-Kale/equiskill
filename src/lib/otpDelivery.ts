@@ -1,4 +1,5 @@
 import "server-only";
+import type { Locale } from "@/i18n/locales";
 import { otpEmail, type OtpPurpose } from "@/lib/emails";
 import { maskEmail, maskPhone } from "@/lib/format";
 import { sendEmail, smtpIsOn } from "@/lib/mailer";
@@ -10,7 +11,7 @@ import { twilioClient } from "@/lib/twilio";
 
 export interface OtpProvider {
   /** Resolves once the provider accepts the message, and throws otherwise. */
-  send(to: string, code: string, purpose: OtpPurpose): Promise<void>;
+  send(to: string, code: string, purpose: OtpPurpose, locale: Locale): Promise<void>;
 }
 
 const DEFAULT_TEXT = "{code} is your EquiSkill login code. It expires in 5 minutes. Do not share it.";
@@ -20,7 +21,7 @@ const twilioSms: OtpProvider = {
     const from = process.env.TWILIO_SMS_FROM;
     const client = twilioClient();
     if (!client || !from) throw new Error("Twilio SMS is not configured.");
-    // Indian SMS rules (DLT) need the text to match the registered template exactly.
+    // Indian SMS rules (DLT) need the text to match the registered template exactly, so an SMS is always in that language.
     const template = process.env.OTP_SMS_TEXT?.includes("{code}") ? process.env.OTP_SMS_TEXT : DEFAULT_TEXT;
     await client.messages.create({
       to,
@@ -32,7 +33,7 @@ const twilioSms: OtpProvider = {
 };
 
 const smtpEmail: OtpProvider = {
-  send: (to, code, purpose) => sendEmail(to, otpEmail(code, purpose, OTP_TTL_SECONDS / 60)),
+  send: (to, code, purpose, locale) => sendEmail(to, otpEmail(code, purpose, OTP_TTL_SECONDS / 60, locale)),
 };
 
 const SMS_PROVIDERS = new Map([["twilio", twilioSms]]);
@@ -72,10 +73,10 @@ export function otpChannels({ primary_phone: phone, email }: Recipient): OtpChan
 }
 
 /** Tries each channel until one accepts the code. Returns that channel, or null if none did. */
-export async function sendOtp(channels: OtpChannel[], code: string, purpose: OtpPurpose): Promise<OtpChannel | null> {
+export async function sendOtp(channels: OtpChannel[], code: string, purpose: OtpPurpose, locale: Locale): Promise<OtpChannel | null> {
   for (const channel of channels) {
     try {
-      await channel.provider.send(channel.to, code, purpose);
+      await channel.provider.send(channel.to, code, purpose, locale);
       return channel;
     } catch (error) {
       // Provider errors can quote the message or the number, so long digit runs are never logged.

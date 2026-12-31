@@ -70,7 +70,7 @@ export function ReportDialog({ options, values }: { options: FilterOptions; valu
           <p className="text-sm text-muted">The report has totals only, without names or contact details. Figures about fewer than 5 people are hidden.</p>
           <div role="status">{message && <Notice tone={message.tone}><p className="break-words">{message.text}</p></Notice>}</div>
           <div className="flex flex-wrap gap-2">
-            <button type="submit" className="btn" disabled={busy}>{busy ? "Making the report" : "Download PDF"}</button>
+            <button type="submit" className="btn" disabled={busy} aria-busy={busy}>{busy ? "Making the report" : "Download PDF"}</button>
             <button type="button" className="btn-outline" onClick={() => dialog.current?.close()}>Close</button>
           </div>
         </form>

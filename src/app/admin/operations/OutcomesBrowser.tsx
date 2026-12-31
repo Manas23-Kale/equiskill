@@ -121,7 +121,7 @@ function Figures({ kpis }: { kpis: OutcomesResponse["kpis"] }) {
     <>
       <dl className="grid grid-cols-2 gap-3 md:grid-cols-5">
         {cards.map(([label, count, note]) => (
-          <div key={label} className="flex flex-col border border-line border-t-4 border-t-link p-3">
+          <div key={label} className="flex flex-col lift border border-line border-t-4 border-t-link p-3">
             <dt className="text-sm font-semibold">{label}</dt>
             <dd className="font-mono text-2xl font-bold">{formatNumber(count)}</dd>
             <dd className="text-xs text-muted">{note}</dd>

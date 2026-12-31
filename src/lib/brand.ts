@@ -22,6 +22,6 @@ export const SHOW_LEADER_PORTRAIT = process.env.NEXT_PUBLIC_SHOW_LEADER_PORTRAIT
 
 /** In header order, left to right. To swap a mark, replace its file under public/ and correct its size here. A card is the white backing. */
 export const OFFICIAL_MARKS = [
-  { src: "/seal-of-maharashtra.png", alt: "Seal of Maharashtra", width: 398, height: 400, card: false },
-  { src: "/skill-india-logo.png", alt: "Skill India — कौशल भारत - कुशल भारत", width: 276, height: 183, card: true },
-];
+  { src: "/seal-of-maharashtra.png", altKey: "mark.seal", width: 398, height: 400, card: false },
+  { src: "/skill-india-logo.png", altKey: "mark.skillIndia", width: 276, height: 183, card: true },
+] as const;

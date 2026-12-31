@@ -238,7 +238,7 @@ test("the sender is the project's own account unless another is set", async () =
   await post(register, { ...CANDIDATE, otp_code: codeIn(sent[2]) });
   await finish();
   assert.deepEqual(sent.map((email) => email.subject), [
-    "Your EquiSkill login OTP", "Your EquiSkill PIN reset OTP", "Confirm your email for EquiSkill", "Welcome to EquiSkill",
+    "Your EquiSkill login OTP", "Your EquiSkill PIN reset OTP", "Your EquiSkill email verification OTP", "Welcome to EquiSkill",
   ]);
   for (const email of sent) {
     assert.deepEqual(email.from, sender);
@@ -260,4 +260,72 @@ test("SMTP settings: Gmail defaults, encryption always on, nothing secret logged
   await post(requestOtp, login);
   assert.deepEqual([options.host, options.port, options.secure, options.requireTLS], ["mail.example.org", 587, false, true]);
   assert.equal(sent[1].from, "EquiSkill <hello@example.org>");
+});
+
+const WORDS = { en: /^Your EquiSkill/, hi: /^आपका EquiSkill/, mr: /^तुमचा EquiSkill/ };
+
+for (const [locale, subject] of Object.entries(WORDS)) {
+  test(`language ${locale}: login, PIN reset and registration emails and messages follow it`, async () => {
+    const sameLanguage = (text: string) => assert.equal(/[\u0900-\u097F]/.test(text), locale !== "en", text);
+    const refused = await post(requestOtp, { ...login, locale, pin: "999998" });
+    assert.equal(refused.status, 401);
+    sameLanguage(refused.body.error);
+
+    await post(requestOtp, { ...login, locale });
+    const wait = await post(requestOtp, { ...login, locale });
+    assert.equal(wait.status, 429);
+    sameLanguage(wait.body.error);
+    assert.match(wait.body.error, /\b60\b/);
+    const code = codeIn(sent[0]);
+    const bad = await post(verifyOtp, { ...login, locale, otp_code: wrong(code) });
+    assert.equal(bad.body.attempts_remaining, 4);
+    sameLanguage(bad.body.error);
+    assert.equal((await post(verifyOtp, { ...login, locale, otp_code: code })).status, 200);
+
+    await post(requestOtp, { sidh_id: "REV-1", role: "admin", forgot_pin: true, locale });
+    await finish();
+    const weak = await post(verifyOtp, { sidh_id: "REV-1", role: "admin", locale, otp_code: codeIn(sent[1]), new_pin: "111111" });
+    assert.equal(weak.status, 400);
+    sameLanguage(weak.body.error);
+
+    const noName = await post(register, { ...CANDIDATE, locale, full_name: "" });
+    assert.equal(noName.status, 400);
+    sameLanguage(noName.body.error);
+    const badGstin = await post(register, { ...EMPLOYER, locale, registration_number: "123" });
+    assert.match(badGstin.body.error, /27ABCDE1234F1Z5/);
+    sameLanguage(badGstin.body.error);
+    assert.equal((await post(register, { ...CANDIDATE, locale })).status, 202);
+    assert.equal(sent.length, 3);
+    for (const email of sent) assert.match(email.subject, subject);
+    const done = await post(register, { ...CANDIDATE, locale, otp_code: codeIn(sent[2]) });
+    await finish();
+    const welcome = sent.pop() ?? assert.fail("no welcome email");
+    assert.ok(welcome.text.includes(done.body.login_id));
+    assert.match(welcome.html, new RegExp(`<html lang="${locale}">`));
+    for (const email of sent) assert.ok(!logs.join("\n").includes(codeIn(email)), "codes are never logged");
+  });
+}
+
+test("a missing or unknown language means English", async () => {
+  for (const locale of [undefined, null, "", "fr", "HI", "hi-IN", "__proto__", 1, ["hi"], { hi: 1 }]) {
+    database.tables.rate_limits.length = 0;
+    sent.length = 0;
+    assert.equal((await post(requestOtp, { ...login, locale })).status, 200);
+    assert.equal(sent[0].subject, "Your EquiSkill login OTP");
+    assert.equal((await post(verifyOtp, { ...login, locale, otp_code: wrong(codeIn(sent[0])) })).body.error, "Incorrect OTP.");
+  }
+});
+
+test("a server error does not reveal details in any language", async () => {
+  const from = database.client.from;
+  database.client.from = () => { throw new Error("secret database detail"); };
+  try {
+    for (const locale of ["en", "hi", "mr"]) {
+      const reply = await post(requestOtp, { ...login, locale });
+      assert.equal(reply.status, 500);
+      assert.doesNotMatch(reply.body.error, /secret/);
+    }
+  } finally {
+    database.client.from = from;
+  }
 });

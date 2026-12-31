@@ -1,12 +1,13 @@
 import type { ReactNode } from "react";
-import { ANNOUNCEMENTS_UNAVAILABLE, currentAnnouncements, NO_ANNOUNCEMENTS } from "@/lib/announcements";
+import { T } from "@/i18n/LocaleContext";
+import { currentAnnouncements } from "@/lib/announcements";
 import { formatDate } from "@/lib/format";
 
 /** The current announcements as still, readable notices. Render inside <Suspense>. */
 export async function AnnouncementNotices() {
   const announcements = await currentAnnouncements();
   if (!announcements?.length) {
-    return <Frame><p className="py-3.5 text-sm">{announcements ? NO_ANNOUNCEMENTS : ANNOUNCEMENTS_UNAVAILABLE}</p></Frame>;
+    return <Frame><p className="py-3.5 text-sm"><T k={announcements ? "ann.none" : "ann.unavailable"} /></p></Frame>;
   }
 
   return (
@@ -16,8 +17,8 @@ export async function AnnouncementNotices() {
           <li key={id} className="py-3.5 sm:py-4">
             {/* 0.6875rem is 11px, and still follows the text size buttons. */}
             <p className="flex flex-wrap items-baseline gap-x-3 font-mono text-[0.6875rem] text-muted tabular-nums">
-              <span className="font-semibold tracking-wider text-ink uppercase">Notice</span>
-              <span>Published <time dateTime={created_at}>{formatDate(created_at)}</time></span>
+              <span className="font-semibold tracking-wider text-ink uppercase [&:lang(hi)]:tracking-normal [&:lang(mr)]:tracking-normal"><T k="ann.notice" /></span>
+              <span><T k="ann.published" values={{ date: <time dateTime={created_at}>{formatDate(created_at)}</time> }} /></span>
             </p>
             <p className="mt-1.5 max-w-4xl leading-snug font-semibold break-words">{message}</p>
           </li>

@@ -57,7 +57,7 @@ export function UpdateHire({ hire, isNew }: Props) {
             <TextField label="Note for reviewers (optional)" name="note" maxLength={300} />
             {error && <div role="alert"><Notice tone="bad"><p>{error}</p></Notice></div>}
             <div className="flex flex-wrap gap-2">
-              <button type="submit" className="btn" disabled={busy}>{busy ? "Saving" : "Save"}</button>
+              <button type="submit" className="btn" disabled={busy} aria-busy={busy}>{busy ? "Saving" : "Save"}</button>
               <button type="button" className="btn-outline" onClick={(event) => closeDialog(event.currentTarget)}>Cancel</button>
             </div>
           </form>

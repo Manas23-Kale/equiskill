@@ -20,6 +20,3 @@ export async function currentAnnouncements(): Promise<Announcement[] | null> {
   if (error) console.warn("[announcements]", error.message);
   return error ? null : data;
 }
-
-export const NO_ANNOUNCEMENTS = "There are no announcements at present.";
-export const ANNOUNCEMENTS_UNAVAILABLE = "Announcements are not available at present.";

@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { CourseLink } from "@/components/CourseLink";
-import { SectionTabs } from "@/components/SectionTabs";
-import { Loading, Notice, PageHeading, PortalTag, Section, TableScroll } from "@/components/ui";
+import { PortalHeader } from "@/components/PortalHeader";
+import { Loading, Notice, Section, TableScroll } from "@/components/ui";
 import { requirePortalSession } from "@/lib/auth";
 import { loadOrSetup } from "@/lib/database";
 import type { PublicCourse } from "@/lib/courses";
@@ -18,8 +18,7 @@ const MAX_SHOWN = 12;
 export default function SkillGapsPage() {
   return (
     <>
-      <PageHeading title="Skill gaps and courses" tag={<PortalTag number="01" />}>Your saved skills, compared with what open jobs in your sector ask for.</PageHeading>
-      <SectionTabs portal="candidate" current="/candidate/skills" />
+      <PortalHeader portal="candidate" current="/candidate/skills" />
       <Suspense fallback={<Loading label="Comparing your skills with open jobs" />}>
         <SkillGaps />
       </Suspense>

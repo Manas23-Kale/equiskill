@@ -200,7 +200,7 @@ export function ProfileEditor({ saved, phoneProblem }: { saved: CandidateProfile
         </div>
         <ConsentChoices value={consents} onChange={setConsents} phoneProblem={phoneProblem} inPortal />
         <div className="flex flex-wrap gap-2">
-          <button type="submit" className="btn" disabled={busy}>{busy ? "Please wait" : "Save profile and choices"}</button>
+          <button type="submit" className="btn" disabled={busy} aria-busy={busy}>{busy ? "Please wait" : "Save profile and choices"}</button>
           <button
             type="button"
             className="btn-outline"
